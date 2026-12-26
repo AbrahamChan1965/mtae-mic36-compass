@@ -1,0 +1,62 @@
+{
+  "@context": {
+    "schema": "https://schema.org/",
+    "mtae": "https://mtae.local/ontology#",
+    "@vocab": "https://mtae.local/ontology#",
+    "mtae:hasModule": {"@type": "@id"},
+    "mtae:hasFunnelStage": {"@type": "@id"},
+    "mtae:governedBy": {"@type": "@id"},
+    "mtae:groundedIn": {"@type": "@vocab"}
+  },
+  "@graph": [
+    {
+      "@id": "mtae:app/mic36-mvp",
+      "@type": "schema:SoftwareApplication",
+      "schema:name": "玄關尺 · Men's Individuation Compass (MIC-36 MVP)",
+      "mtae:version": "2.0.0",
+      "mtae:stage": "S1",
+      "mtae:culturalContexts": ["EA", "WM", "HYBRID"],
+      "mtae:hasModule": ["mtae:mod/MOD_A", "mtae:mod/MOD_B", "mtae:mod/MOD_C", "mtae:mod/MOD_D"],
+      "mtae:hasFunnelStage": ["mtae:stage/S1", "mtae:stage/S2", "mtae:stage/S3", "mtae:stage/S4"],
+      "mtae:governedBy": ["mtae:rule/red-locked-breaker", "mtae:rule/spiritual-bypassing-guard", "mtae:rule/immutable-snapshot-on-submit"]
+    },
+    {"@id":"mtae:stage/S1","schema:name":[{"@value":"自我覺察","@language":"zh-Hant"},{"@value":"Self-Awareness","@language":"en"}]},
+    {"@id":"mtae:stage/S2","schema:name":[{"@value":"線上同儕對話","@language":"zh-Hant"},{"@value":"Online Peer Dialogue","@language":"en"}]},
+    {"@id":"mtae:stage/S3","schema:name":[{"@value":"週末退修","@language":"zh-Hant"},{"@value":"Weekend Retreat","@language":"en"}]},
+    {"@id":"mtae:stage/S4","schema:name":[{"@value":"超越與更新","@language":"zh-Hant"},{"@value":"Transcendence & Renewal","@language":"en"}]},
+    {"@id":"mtae:mod/MOD_A","mtae:titleZh":"外殼與面具檢測","mtae:quota":9,"mtae:groundedIn":["SCH_04_GRC_PARADIGM","SCH_06_HEGEMONIC_MASCULINITY","SCH_08_EA_INDIGENOUS"]},
+    {"@id":"mtae:mod/MOD_B","mtae:titleZh":"隱性耗竭與孤立掃描","mtae:quota":9,"mtae:groundedIn":["SCH_05_COVERT_DEPRESSION","SCH_09_JAPAN_AGING","SCH_02_HARVARD_ADULT_DEV"]},
+    {"@id":"mtae:mod/MOD_C","mtae:titleZh":"陰影整合與原型轉型","mtae:quota":9,"mtae:groundedIn":["SCH_01_JUNG_ARCHETYPE","SCH_03_STANFORD_SST"]},
+    {"@id":"mtae:mod/MOD_D","mtae:titleZh":"重建處方與行動路徑","mtae:quota":9,"mtae:groundedIn":["SCH_07_GERMAN_SOC","SCH_10_MENS_SHEDS"]},
+    {"@id":"mtae:SCH_01_JUNG_ARCHETYPE","@type":"schema:DefinedTerm","schema:name":"Jungian analytical psychology and archetypes"},
+    {"@id":"mtae:SCH_02_HARVARD_ADULT_DEV","@type":"schema:DefinedTerm","schema:name":"Harvard Study of Adult Development"},
+    {"@id":"mtae:SCH_03_STANFORD_SST","@type":"schema:DefinedTerm","schema:name":"Stanford socioemotional selectivity theory"},
+    {"@id":"mtae:SCH_04_GRC_PARADIGM","@type":"schema:DefinedTerm","schema:name":"Gender role conflict paradigm"},
+    {"@id":"mtae:SCH_05_COVERT_DEPRESSION","@type":"schema:DefinedTerm","schema:name":"Research on hidden distress and help-seeking in men"},
+    {"@id":"mtae:SCH_06_HEGEMONIC_MASCULINITY","@type":"schema:DefinedTerm","schema:name":"Hegemonic masculinity"},
+    {"@id":"mtae:SCH_07_GERMAN_SOC","@type":"schema:DefinedTerm","schema:name":"Selection, optimization and compensation"},
+    {"@id":"mtae:SCH_08_EA_INDIGENOUS","@type":"schema:DefinedTerm","schema:name":"East Asian indigenous psychology"},
+    {"@id":"mtae:SCH_09_JAPAN_AGING","@type":"schema:DefinedTerm","schema:name":"Japanese aging research"},
+    {"@id":"mtae:SCH_10_MENS_SHEDS","@type":"schema:DefinedTerm","schema:name":"Men’s Sheds and community participation"},
+    {"@id":"mtae:pair/PAIR_DEFENSE_01","mtae:compares":["S1_SCH04_01","S1_SCH01_01"],"mtae:gapThreshold":2.5,"mtae:onFlag":"s2_scenario_calibration_review"},
+    {"@id":"mtae:pair/PAIR_DEFENSE_02","mtae:compares":["S1_SCH05_02","S1_SCH02_02"],"mtae:gapThreshold":2.5,"mtae:onFlag":"s2_scenario_calibration_review"},
+    {"@id":"mtae:pair/PAIR_DEFENSE_03","mtae:compares":["S1_SCH01_02","S1_SCH07_05"],"mtae:gapThreshold":2.5,"mtae:onFlag":"s2_scenario_calibration_review"},
+    {
+      "@id": "mtae:rule/red-locked-breaker",
+      "mtae:primaryItem": "S1_SCH05_01",
+      "mtae:primaryMinRaw": 5,
+      "mtae:corroborationAnyOf": [
+        {"item":"S1_SCH08_01","minRaw":6},
+        {"item":"S1_SCH02_01","minRaw":5},
+        {"item":"S1_SCH05_03","minRaw":5}
+      ],
+      "mtae:effect": ["lock_S2_S3_S4","hide_self_serve_upsell","route_crisis_and_human_review"]
+    },
+    {
+      "@id":"mtae:rule/spiritual-bypassing-guard",
+      "mtae:appliesTo":["S3","S4","MOD_E"],
+      "mtae:rule":"transcendence_cannot_override_unaddressed_crisis_or_relational_rupture"
+    },
+    {"@id":"mtae:rule/immutable-snapshot-on-submit","mtae:rule":"immutable_snapshot_on_submit"}
+  ]
+}

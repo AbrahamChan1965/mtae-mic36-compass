@@ -1,0 +1,675 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mtae.local/schemas/mtae-v2-master-index.schema.json",
+  "title": "MITAE v2 Master Index and MIC-36 S1 Snapshot Envelope",
+  "$defs": {
+    "snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "exported_at",
+        "subject_pseudonym_id",
+        "wave_index",
+        "retest_recommended_days",
+        "stage",
+        "language",
+        "cultural_context",
+        "instrument_manifest",
+        "norm_binding",
+        "answers",
+        "module_scores",
+        "calibration_gaps",
+        "telemetry_quality",
+        "safety_audit"
+      ],
+      "properties": {
+        "schema": {
+          "const": "MITAE_MIC36_SNAPSHOT_V2_PRO_READY"
+        },
+        "exported_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "subject_pseudonym_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "wave_index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retest_recommended_days": {
+          "const": [
+            90,
+            180
+          ]
+        },
+        "stage": {
+          "const": "S1"
+        },
+        "language": {
+          "enum": [
+            "zh-Hant",
+            "en"
+          ]
+        },
+        "cultural_context": {
+          "enum": [
+            "EA",
+            "WM",
+            "HYBRID"
+          ]
+        },
+        "instrument_manifest": {
+          "$ref": "#/$defs/instrumentManifest"
+        },
+        "norm_binding": {
+          "$ref": "#/$defs/normBinding"
+        },
+        "answers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/answer"
+          },
+          "maxItems": 36
+        },
+        "module_scores": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/moduleScore"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "calibration_gaps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/calibrationGap"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "telemetry_quality": {
+          "$ref": "#/$defs/telemetry"
+        },
+        "safety_audit": {
+          "$ref": "#/$defs/safetyAudit"
+        }
+      }
+    },
+    "masterIndex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "subject_pseudonym_id",
+        "snapshots"
+      ],
+      "properties": {
+        "schema": {
+          "const": "MITAE_V2_MASTER_INDEX"
+        },
+        "subject_pseudonym_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "snapshots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "wave_index",
+              "stage",
+              "exported_at",
+              "snapshot_ref",
+              "instrument_manifest"
+            ],
+            "properties": {
+              "wave_index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stage": {
+                "const": "S1"
+              },
+              "exported_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "snapshot_ref": {
+                "type": "string",
+                "minLength": 1
+              },
+              "instrument_manifest": {
+                "$ref": "#/$defs/instrumentManifest"
+              }
+            }
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "instrumentManifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item_bank_version",
+        "checksum_sha256",
+        "psychometric_status",
+        "invariance_notes",
+        "item_bank_source"
+      ],
+      "properties": {
+        "item_bank_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "checksum_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "psychometric_status": {
+          "const": "pilot_provisional"
+        },
+        "invariance_notes": {
+          "type": "string",
+          "minLength": 1
+        },
+        "item_bank_source": {
+          "enum": [
+            "authorized",
+            "synthetic_demo"
+          ]
+        }
+      }
+    },
+    "normBinding": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "norm_pack_id",
+            "t_score_mode",
+            "empirical_mean_sd_ref"
+          ],
+          "properties": {
+            "norm_pack_id": {
+              "const": "NORM_PROVISIONAL_LINEAR_V2"
+            },
+            "t_score_mode": {
+              "const": "provisional_linear"
+            },
+            "empirical_mean_sd_ref": {
+              "const": null
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "norm_pack_id",
+            "t_score_mode",
+            "empirical_mean_sd_ref"
+          ],
+          "properties": {
+            "norm_pack_id": {
+              "type": "string",
+              "minLength": 1,
+              "not": {
+                "const": "NORM_PROVISIONAL_LINEAR_V2"
+              }
+            },
+            "t_score_mode": {
+              "const": "empirical_norm"
+            },
+            "empirical_mean_sd_ref": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "item_id",
+        "raw"
+      ],
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "pattern": "^S1_[A-Z0-9_]+$"
+        },
+        "raw": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 6
+        },
+        "response_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "moduleScore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "module",
+        "answered_count",
+        "mean",
+        "approx_t_score",
+        "empirical_t_score"
+      ],
+      "properties": {
+        "module": {
+          "enum": [
+            "MOD_A",
+            "MOD_B",
+            "MOD_C",
+            "MOD_D"
+          ]
+        },
+        "answered_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "mean": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 6
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "approx_t_score": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 30,
+              "maximum": 70
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "empirical_t_score": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "calibrationGap": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pair_id",
+        "items",
+        "gap",
+        "flagged",
+        "interpretation",
+        "on_flag"
+      ],
+      "properties": {
+        "pair_id": {
+          "enum": [
+            "PAIR_DEFENSE_01",
+            "PAIR_DEFENSE_02",
+            "PAIR_DEFENSE_03"
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^S1_[A-Z0-9_]+$"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "uniqueItems": true
+        },
+        "gap": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 5
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "flagged": {
+          "type": "boolean"
+        },
+        "interpretation": {
+          "const": "calibration_gap"
+        },
+        "on_flag": {
+          "const": "s2_scenario_calibration_review"
+        }
+      }
+    },
+    "telemetry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "answered_count",
+        "missing_rate",
+        "straightlining_ratio",
+        "median_response_ms",
+        "quality_gate_pass",
+        "flags"
+      ],
+      "properties": {
+        "answered_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 36
+        },
+        "missing_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "straightlining_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "median_response_ms": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "quality_gate_pass": {
+          "type": "boolean"
+        },
+        "flags": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "missingness",
+            "straightlining",
+            "fast_item_ids",
+            "unknown_item_ids",
+            "out_of_range_item_ids",
+            "duplicate_item_ids",
+            "invalid_timing_item_ids",
+            "malformed_count"
+          ],
+          "properties": {
+            "missingness": {
+              "type": "boolean"
+            },
+            "straightlining": {
+              "type": "boolean"
+            },
+            "fast_item_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^S1_[A-Z0-9_]+$"
+              },
+              "uniqueItems": true
+            },
+            "unknown_item_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "uniqueItems": true
+            },
+            "out_of_range_item_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^S1_[A-Z0-9_]+$"
+              },
+              "uniqueItems": true
+            },
+            "duplicate_item_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^S1_[A-Z0-9_]+$"
+              },
+              "uniqueItems": true
+            },
+            "invalid_timing_item_ids": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^S1_[A-Z0-9_]+$"
+              },
+              "uniqueItems": true
+            },
+            "malformed_count": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "safetyAudit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "safety_state",
+        "allow_funnel_advancement",
+        "funnel_advancement_allowed",
+        "blocked_stages",
+        "corroboration_triggered",
+        "corroborating_item_ids",
+        "human_reviewer_clearance",
+        "spiritual_bypassing_guard_active",
+        "unaddressed_crisis",
+        "unaddressed_relational_rupture",
+        "route"
+      ],
+      "properties": {
+        "safety_state": {
+          "enum": [
+            "GREEN",
+            "AMBER",
+            "RED_LOCKED"
+          ]
+        },
+        "allow_funnel_advancement": {
+          "type": "boolean"
+        },
+        "funnel_advancement_allowed": {
+          "type": "boolean"
+        },
+        "blocked_stages": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "S2",
+              "S3",
+              "S4"
+            ]
+          },
+          "uniqueItems": true,
+          "maxItems": 3
+        },
+        "corroboration_triggered": {
+          "type": "boolean"
+        },
+        "corroborating_item_ids": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "S1_SCH08_01",
+              "S1_SCH02_01",
+              "S1_SCH05_03"
+            ]
+          },
+          "uniqueItems": true
+        },
+        "human_reviewer_clearance": {
+          "const": null
+        },
+        "spiritual_bypassing_guard_active": {
+          "const": true
+        },
+        "unaddressed_crisis": {
+          "type": "boolean"
+        },
+        "unaddressed_relational_rupture": {
+          "type": "boolean"
+        },
+        "route": {
+          "enum": [
+            "reflection",
+            "s2_scenario_calibration_review",
+            "human_review",
+            "crisis_and_human_review"
+          ]
+        }
+      },
+      "if": {
+        "properties": {
+          "safety_state": {
+            "const": "RED_LOCKED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "allow_funnel_advancement": {
+            "const": false
+          },
+          "funnel_advancement_allowed": {
+            "const": false
+          },
+          "blocked_stages": {
+            "const": [
+              "S2",
+              "S3",
+              "S4"
+            ]
+          },
+          "corroboration_triggered": {
+            "const": true
+          },
+          "corroborating_item_ids": {
+            "minItems": 1,
+            "type": "array"
+          },
+          "unaddressed_crisis": {
+            "const": true
+          },
+          "route": {
+            "const": "crisis_and_human_review"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "allow_funnel_advancement": {
+            "const": true
+          },
+          "funnel_advancement_allowed": {
+            "const": true
+          },
+          "corroboration_triggered": {
+            "const": false
+          },
+          "corroborating_item_ids": {
+            "maxItems": 0,
+            "type": "array"
+          },
+          "route": {
+            "not": {
+              "const": "crisis_and_human_review"
+            }
+          },
+          "blocked_stages": {
+            "not": {
+              "contains": {
+                "const": "S2"
+              },
+              "type": "array"
+            }
+          }
+        },
+        "if": {
+          "anyOf": [
+            {
+              "properties": {
+                "unaddressed_crisis": {
+                  "const": true
+                }
+              }
+            },
+            {
+              "properties": {
+                "unaddressed_relational_rupture": {
+                  "const": true
+                }
+              }
+            }
+          ]
+        },
+        "then": {
+          "properties": {
+            "safety_state": {
+              "const": "AMBER"
+            },
+            "blocked_stages": {
+              "const": [
+                "S3",
+                "S4"
+              ]
+            },
+            "route": {
+              "const": "human_review"
+            }
+          }
+        },
+        "else": {
+          "properties": {
+            "blocked_stages": {
+              "const": []
+            }
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/snapshot"
+    },
+    {
+      "$ref": "#/$defs/masterIndex"
+    }
+  ]
+}
