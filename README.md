@@ -14,7 +14,7 @@ npm run build
 npm run preview
 ```
 
-The build embeds the application, styles and Noto Sans TC in `dist/index.html`. For Cloudflare Pages, set the build command to `npm run build` and the output directory to `dist`. The file can be served offline on localhost. Use HTTPS or localhost for browser storage and the item-bank checksum.
+The build embeds the application, styles, Noto Sans TC and item-bank checksum in `dist/index.html`. For Cloudflare Pages, set the build command to `npm run build` and the output directory to `dist`. The file can be served offline on localhost.
 
 ## Item source and scoring API
 
