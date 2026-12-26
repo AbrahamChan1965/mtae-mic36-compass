@@ -12,7 +12,7 @@
 - **Funnel Stages:** `S1` Self-Awareness (36-item web test) -> `S2` Online Peer Dialogue -> `S3` Weekend Retreat -> `S4` Transcendence & Renewal.
 
 ## 3. Scoring, Calibration & Circuit Breaker Rules
-- **Likert Scale:** `1–6` across `MOD_A`, `MOD_B`, `MOD_C`, `MOD_D` (9 items each, 36 items total; 14 reverse-scored items).
+- **Likert Scale:** `1–6` across `MOD_A`, `MOD_B`, `MOD_C`, `MOD_D` (9 items each, 36 items total, 15 reverse-scored items).
 - **Alignment:** Invert `reverse_scored: true` via `7 - raw`; convert `protective_factor` to aligned risk via `7 - inverted`.
 - **Calibration Pairs:** Compare `PAIR_DEFENSE_01`, `PAIR_DEFENSE_02`, `PAIR_DEFENSE_03` on aligned risk scores. Flag `abs_gap >= 2.5` as a calibration gap for S2 scenario review (do not accuse of deception).
 - **RED_LOCKED Circuit Breaker:** Trigger when `S1_SCH05_01 >= 5` AND corroboration holds (`S1_SCH08_01 >= 6` OR `S1_SCH02_01 >= 5` OR `S1_SCH05_03 >= 5`). On `RED_LOCKED`, block `S2–S4` advancement, hide self-service upsells, and surface crisis/human-review routing.

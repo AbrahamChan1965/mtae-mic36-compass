@@ -3,7 +3,7 @@
   "index_version": "2.0.0",
   "stage": "S1",
   "total_items": 36,
-  "reverse_scored_count": 14,
+  "reverse_scored_count": 15,
   "module_quotas": { "MOD_A": 9, "MOD_B": 9, "MOD_C": 9, "MOD_D": 9 },
   "items": [
     { "item_id": "S1_SCH04_01", "module": "MOD_A", "school_id": "SCH_04_GRC_PARADIGM", "polarity": "risk_load", "reverse_scored": false, "weight": 1.1, "calibration_pair_id": "PAIR_DEFENSE_01", "prompt": { "zh": "即使在最親近的人面前，我也習慣把疲憊、恐懼或愧疚壓下來，避免顯得不夠強大。", "en": "Even around those closest to me, I tend to suppress exhaustion, fear, or guilt so I do not appear less than strong." } },

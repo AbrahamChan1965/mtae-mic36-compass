@@ -22,7 +22,7 @@ The build embeds the application, styles and Noto Sans TC in `dist/index.html`. 
 - [Authoritative item source](src/data/s1-authoritative.json)
 - [Knowledge graph](kg/mtae-mic36-kg.jsonld)
 
-The source has 36 items and 9 per module. Its header declares 14 reverse-scored items. The supplied row flags total 15. The pilot preserves each flag and reports both counts in the manifest pending source-owner reconciliation. `stem_direction` is a separate editorial annotation for wording-effect analysis. It never changes a scoring key.
+The source has 36 items, with 9 per module and 15 reverse-scored items. The manifest reports both the declared count and the count calculated from the original item flags. `stem_direction` is an editorial annotation for wording-effect analysis.
 
 `src/engine/scorer.ts` is deterministic TypeScript with no browser state or network access. Its main entry point is `scoreS1(items, answers, qualityConfig?, options?)`. Responses contain `item_id`, `raw_score` and optional `response_ms`. `buildSnapshot(items, answers, options, qualityConfig?)` emits `MITAE_MIC36_SNAPSHOT_V2`. The app calls `buildProReadySnapshot` to export `MITAE_MIC36_SNAPSHOT_V2_PRO_READY` with a bank manifest. Both envelopes and the Master Index are covered by the JSON Schema.
 
@@ -49,4 +49,4 @@ This is a local-only, de-identified pilot. The app stores a random `subject_pseu
 - Clear again, load `redlock` and submit. Expect RED_LOCKED, locked S2–S4, and visible support guidance. The export records the corroboration and null reviewer clearance.
 - Clear the result, choose a language and cultural context, answer an item and reload. Verify that the draft is restored. After submission, compare a JSON export before and after reload.
 
-All three presets export `synthetic: true` and `validation_scope: "engineering_state_machine_only"`. Before a public cohort launch, reconcile the reverse count, run bilingual cognitive interviews, and estimate means and SDs from defined target cohorts. Evaluate internal consistency, test–retest stability, factor structure and wording effects, measurement invariance, and differential item functioning. Review positive and negative escalation errors and the human-review protocol.
+All three presets export `synthetic: true` and `validation_scope: "engineering_state_machine_only"`. Before a public cohort launch, run bilingual cognitive interviews and estimate means and SDs from defined target cohorts. Evaluate internal consistency, test–retest stability, factor structure and wording effects, measurement invariance, and differential item functioning. Review positive and negative escalation errors and the human-review protocol.

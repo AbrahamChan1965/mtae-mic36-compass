@@ -45,8 +45,8 @@ describe("item bank and knowledge graph", () => {
   it("preserves all 36 source rows, their exact scoring keys, and authored wording metadata", () => {
     expect(() => validateItemBank(S1_ITEMS)).not.toThrow();
     expect(S1_ITEMS).toHaveLength(36);
-    expect(REVERSE_COUNTS.declared).toBe(source.reverse_scored_count);
-    expect(REVERSE_COUNTS.actual).toBe(source.items.filter(({ reverse_scored }) => reverse_scored).length);
+    expect(REVERSE_COUNTS).toEqual({ declared: 15, actual: 15 });
+    expect(manifest).toMatchObject({ declared_reverse_scored_count: 15, actual_reverse_scored_count: 15 });
     expect(S1_ITEMS.map(({ item_id, module, school_id, polarity, reverse_scored, weight, extensions, prompt }) => ({
       item_id, module, school_id, polarity, reverse_scored, weight, calibration_pair_id: extensions?.calibration_pair_id,
       prompt: { zh: prompt["zh-Hant"], en: prompt.en },
