@@ -1,11 +1,13 @@
+import { HumanSupport } from "./HumanSupport";
 import { STAGE_COPY } from "../data/knowledge";
 import { canAccessStage } from "../engine/scorer";
-import { DOWNSTREAM_STAGES, type Locale, type SnapshotV2 } from "../types/mtae";
+import { DOWNSTREAM_STAGES, type Locale, type ProReadySnapshotV2 } from "../types/mtae";
 
-export function FunnelLockBanner({ audit, language }: { audit: SnapshotV2["safety_audit"]; language: Locale }) {
+export function FunnelLockBanner({ audit, language }: { audit: ProReadySnapshotV2["safety_audit"]; language: Locale }) {
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
   const red = audit.safety_state === "RED_LOCKED";
   const humanReview = audit.route === "human_review";
+  const guarded = audit.unaddressed_crisis || audit.unaddressed_relational_rupture;
   const title = red ? t("先取得支持", "Pause and seek support")
     : audit.safety_state === "AMBER" ? t("值得再看一看", "Take a second look")
       : t("繼續自我反思", "Continue reflecting");
@@ -16,9 +18,10 @@ export function FunnelLockBanner({ audit, language }: { audit: SnapshotV2["safet
         <h2 id="safety-title">{title}</h2>
         {red ? <>
           <p>{t("S2 至 S4 已暫停。請先聯絡你信任的人與合格的專業人員，安排由真人協助檢視目前的處境。你可以自行選擇是否分享這份快照。", "Stages S2–S4 are paused. Reach out to someone you trust and a qualified professional for a human review of your situation. You can choose whether to share your snapshot.")}</p>
-          <p className="support-urgent">{t("若你或他人正面臨立即危險，請立即聯絡當地緊急服務或前往最近的急診。", "If you or someone else is in immediate danger, contact local emergency services or go to the nearest emergency department now.")}</p>
-        </> : humanReview ? (
-          <p>{t("請先與合適的人員檢視尚待處理的危機或關係破裂。處理前，S3、S4 與 MOD_E 暫停。", "Arrange a human review of the unresolved crisis or relationship rupture. S3, S4 and MOD_E are paused while it remains unresolved.")}</p>
+        </> : humanReview && guarded ? (
+          <p>{t("建議先和你信任的人或合格的專業人員談談目前的處境。S3、S4 與 MOD_E 會暫停，直到危機或關係破裂獲得處理。", "Talk with someone you trust or a qualified professional about your current situation. S3, S4 and MOD_E are paused while the crisis or rupture remains unresolved.")}</p>
+        ) : humanReview ? (
+          <p>{t("你可以和信任的人或合適的專業人員一起回看讓你在意的答案。", "Consider talking with someone you trust or a qualified professional about any responses that concern you.")}</p>
         ) : audit.route === "s2_scenario_calibration_review" ? (
           <p>{t("不同情境可能引出不同答案。可在 S2 與同儕一起回看這些情境。", "Different situations can bring out different answers. Peer dialogue in S2 can help you revisit those situations.")}</p>
         ) : audit.safety_state === "AMBER" ? (
@@ -26,6 +29,8 @@ export function FunnelLockBanner({ audit, language }: { audit: SnapshotV2["safet
         ) : (
           <p>{t("留意哪些結果呼應你的近況，作為日後反思或對話的起點。", "Notice what resonates with your current experience and use it as a starting point for reflection or conversation.")}</p>
         )}
+        {(red || audit.unaddressed_crisis || audit.amber_flags.some(({ source }) => source === "uncorroborated_primary")) &&
+          <HumanSupport language={language} />}
       </div>
       <div className="roadmap">
         <h3>{t("後續階段", "Later stages")}</h3>

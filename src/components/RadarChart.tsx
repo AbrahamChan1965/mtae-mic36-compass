@@ -11,7 +11,7 @@ function point(axis: number, distance: number) {
 export function RadarChart({ scores, language }: { scores: readonly ModuleScore[]; language: Locale }) {
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
   const values = MODULES.map((module, axis) => {
-    const mean = scores.find((score) => score.module === module)?.mean;
+    const mean = scores.find((score) => score.module === module)?.weighted_risk_mean_1_to_6;
     return mean == null ? null : point(axis, ((mean - 1) / 5) * 90);
   });
   const polygon = values.every((value) => value !== null) ? values.join(" ") : null;
@@ -35,7 +35,7 @@ export function RadarChart({ scores, language }: { scores: readonly ModuleScore[
       </svg>
       <figcaption>{t("對齊均值 · 1–6", "Aligned mean · 1–6")}</figcaption>
       <ul className="sr-only">
-        {scores.map(({ module, mean }) => <li key={module}>{MODULE_COPY[module]?.short[language]} {mean?.toFixed(2) ?? "—"}</li>)}
+        {scores.map(({ module, weighted_risk_mean_1_to_6 }) => <li key={module}>{MODULE_COPY[module]?.short[language]} {weighted_risk_mean_1_to_6?.toFixed(2) ?? "—"}</li>)}
       </ul>
     </figure>
   );

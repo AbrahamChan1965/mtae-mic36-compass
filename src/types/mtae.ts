@@ -15,18 +15,21 @@ export type Bilingual = Record<Locale, string>;
 export type SafetyState = "GREEN" | "AMBER" | "RED_LOCKED";
 
 export interface S1Item {
-  readonly id: ItemId;
+  readonly item_id: ItemId;
   readonly module: ModuleId;
-  readonly school: `SCH_${string}`;
+  readonly school_id: `SCH_${string}`;
   readonly prompt: Bilingual;
-  readonly polarity: "risk_factor" | "protective_factor";
+  readonly polarity: "risk_load" | "protective_factor" | "neutral_orientation";
   readonly reverse_scored: boolean;
   readonly weight: number;
+  readonly stem_direction: "positive" | "negative";
+  readonly extensions?: Readonly<{ calibration_pair_id?: PairId | null }>;
+  readonly crisis_trigger_rule?: Readonly<{ mode: "amber_review_only"; min_score_to_flag: Likert }>;
 }
 
 export interface AnswerRecord {
   readonly item_id: ItemId;
-  readonly raw: Likert;
+  readonly raw_score: number;
   readonly response_ms?: number;
 }
 
@@ -36,6 +39,8 @@ export interface InstrumentManifest {
   readonly psychometric_status: "pilot_provisional";
   readonly invariance_notes: string;
   readonly item_bank_source: "authorized" | "synthetic_demo";
+  readonly declared_reverse_scored_count?: number;
+  readonly actual_reverse_scored_count?: number;
 }
 
 export interface NormPack {
@@ -47,13 +52,13 @@ export interface NormPack {
 }
 
 export type NormBinding =
-  | { norm_pack_id: "NORM_PROVISIONAL_LINEAR_V2"; t_score_mode: "provisional_linear"; empirical_mean_sd_ref: null }
+  | { norm_pack_id: "NORM_PROVISIONAL_LINEAR_V2"; t_score_mode: "provisional_linear"; empirical_mean_sd_ref: null; provisional_notice: "Pilot / Provisional — awaiting empirical Norm Pack" }
   | { norm_pack_id: string; t_score_mode: "empirical_norm"; empirical_mean_sd_ref: string };
 
 export interface ModuleScore {
   module: ModuleId;
   answered_count: number;
-  mean: number | null;
+  weighted_risk_mean_1_to_6: number | null;
   approx_t_score: number | null;
   empirical_t_score: number | null;
 }
@@ -61,11 +66,28 @@ export interface ModuleScore {
 export interface CalibrationGap {
   pair_id: PairId;
   items: [ItemId, ItemId];
-  gap: number | null;
+  abs_gap: number | null;
+  single_item_reliability_warning: true;
   flagged: boolean;
   interpretation: "calibration_gap";
   on_flag: "s2_scenario_calibration_review";
 }
+
+export interface QualityConfig {
+  minResponseMsPerItem: number;
+  maxMissingRate: number;
+  maxStraightliningRatio: number;
+  calibrationGapThreshold: number;
+}
+
+export type ValidationIssue =
+  | { code: "UNKNOWN_ITEM" | "OUT_OF_RANGE_SCORE"; item_id: string }
+  | { code: "FAST_RESPONSE"; item_id: ItemId; response_ms: number }
+  | { code: "MISSING_ANSWER"; scope: "item"; item_id: ItemId }
+  | { code: "MISSING_ANSWER"; scope: "aggregate"; missing_rate: number }
+  | { code: "STRAIGHTLINING_DETECTED"; straightlining_ratio: number }
+  | { code: "INVALID_TIMING" | "DUPLICATE_ANSWER"; item_id: ItemId }
+  | { code: "MALFORMED_ANSWER"; record_index: number };
 
 export interface QualityReport {
   answered_count: number;
@@ -85,7 +107,15 @@ export interface QualityReport {
   };
 }
 
+export interface AmberFlag {
+  item_id: ItemId;
+  raw_score: number;
+  min_score_to_flag: Likert;
+  source: "amber_review_only" | "uncorroborated_primary";
+}
+
 export interface SafetyAudit {
+  amber_flags: AmberFlag[];
   safety_state: SafetyState;
   allow_funnel_advancement: boolean;
   blocked_stages: DownstreamStage[];
@@ -100,6 +130,7 @@ export interface SafetyAudit {
 
 export interface S1EvaluationResult {
   answers: AnswerRecord[];
+  validation_issues: ValidationIssue[];
   module_scores: ModuleScore[];
   calibration_gaps: CalibrationGap[];
   telemetry_quality: QualityReport;
@@ -109,8 +140,10 @@ export interface S1EvaluationResult {
 
 type Immutable<T> = T extends object ? { readonly [K in keyof T]: Immutable<T[K]> } : T;
 
-export type SnapshotV2 = Immutable<Omit<S1EvaluationResult, "safety_audit"> & {
-  schema: "MITAE_MIC36_SNAPSHOT_V2_PRO_READY";
+type SnapshotEnvelope = Omit<S1EvaluationResult, "safety_audit"> & {
+  synthetic: boolean;
+  validation_scope: "engineering_state_machine_only" | "pilot_provisional";
+  server_audit_hash: null;
   exported_at: string;
   subject_pseudonym_id: string;
   wave_index: number;
@@ -118,6 +151,15 @@ export type SnapshotV2 = Immutable<Omit<S1EvaluationResult, "safety_audit"> & {
   stage: "S1";
   language: Locale;
   cultural_context: CulturalContext;
-  instrument_manifest: InstrumentManifest;
   safety_audit: SafetyAudit & { funnel_advancement_allowed: boolean };
+};
+
+export type SnapshotV2 = Immutable<SnapshotEnvelope & {
+  schema: "MITAE_MIC36_SNAPSHOT_V2";
+  instrument_manifest?: InstrumentManifest;
+}>;
+
+export type ProReadySnapshotV2 = Immutable<SnapshotEnvelope & {
+  schema: "MITAE_MIC36_SNAPSHOT_V2_PRO_READY";
+  instrument_manifest: InstrumentManifest;
 }>;

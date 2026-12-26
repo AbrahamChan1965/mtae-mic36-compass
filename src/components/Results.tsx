@@ -1,9 +1,9 @@
 import { MODULE_COPY } from "../data/knowledge";
-import type { Locale, SnapshotV2 } from "../types/mtae";
+import type { Locale, ProReadySnapshotV2 } from "../types/mtae";
 import { FunnelLockBanner } from "./FunnelLockBanner";
 import { RadarChart } from "./RadarChart";
 
-export function Results({ snapshot, language }: { snapshot: SnapshotV2; language: Locale }) {
+export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; language: Locale }) {
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
   const quality = snapshot.telemetry_quality;
   const flags = quality.flags;
@@ -23,14 +23,14 @@ export function Results({ snapshot, language }: { snapshot: SnapshotV2; language
       <div>
         <p className="eyebrow">{t("四個覺察面向", "Four areas of reflection")}</p>
         <h2 id="profile-title">{t("你的覺察剖面", "Your reflection profile")}</h2>
-        <p className="muted norm-note">{empirical
+        <p className="muted norm-note" data-t-score-mode={snapshot.norm_binding.t_score_mode}>{empirical
           ? t("依已載入的常模換算。工具仍處於試行階段。", "T-scores use the loaded Norm Pack. The instrument remains in pilot.")
-          : t("暫定線性 T 分數，尚待實證常模校準。", "Provisional linear T-scores, pending empirical calibration.")}</p>
+          : t("試行／暫定線性換算，等待實證常模。", "Pilot / Provisional — awaiting empirical Norm Pack.")}</p>
         <ul className="score-list">
           {snapshot.module_scores.map((score) => <li key={score.module}>
             <span className="score-key">{score.module.at(-1)}</span>
-            <span>{MODULE_COPY[score.module]?.short[language]}<small>{t("對齊均值", "Aligned mean")} {score.mean?.toFixed(2) ?? "—"}</small></span>
-            <strong>{(score.empirical_t_score ?? score.approx_t_score)?.toFixed(1) ?? "—"} <small>T</small></strong>
+            <span>{MODULE_COPY[score.module]?.short[language]}<small>{t("對齊均值", "Aligned mean")} {score.weighted_risk_mean_1_to_6?.toFixed(2) ?? "—"}</small></span>
+            <strong>{(score.empirical_t_score ?? score.approx_t_score)?.toFixed(1) ?? "—"} <small>{empirical ? "T" : "≈T"}</small></strong>
           </li>)}
         </ul>
       </div>
@@ -50,12 +50,12 @@ export function Results({ snapshot, language }: { snapshot: SnapshotV2; language
       </section>
       <section className="surface detail-card">
         <h2>{t("情境校準", "Scenario calibration")}</h2>
-        <p className="muted">{t("配對題的差距可作為日後回顧情境的線索。", "Gaps between paired responses can guide a later review of the situations you had in mind.")}</p>
+        <p className="muted">{t("每組僅比較兩道單題，差距只作為情境對話的提示。", "Each pair compares two single items. Treat gaps as prompts for discussion.")}</p>
         <ul className="gap-list">
           {snapshot.calibration_gaps.map((gap, index) => <li key={gap.pair_id}>
             <span>{t("配對", "Pair")} {String(index + 1).padStart(2, "0")}</span>
             <strong className={gap.flagged ? "flagged" : ""}>
-              {gap.flagged ? t("建議回顧", "Review suggested") : gap.gap === null ? t("作答不足", "Incomplete") : t("無校準提示", "No review flag")}
+              {gap.flagged ? t("建議回顧", "Review suggested") : gap.abs_gap === null ? t("作答不足", "Incomplete") : t("無校準提示", "No review flag")}
             </strong>
           </li>)}
         </ul>

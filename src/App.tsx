@@ -3,9 +3,10 @@ import type { ChangeEvent } from "react";
 import { MODULE_COPY } from "./data/knowledge";
 import { loadNormPack } from "./data/norm-packs";
 import { PRESETS, presetAnswers, type Preset } from "./data/presets";
-import { buildInstrumentManifest, ITEM_BANK_SOURCE, S1_ITEMS } from "./data/s1-items";
+import { buildInstrumentManifest, S1_ITEMS } from "./data/s1-items";
+import { HumanSupport } from "./components/HumanSupport";
 import { Results } from "./components/Results";
-import { buildSnapshot } from "./engine/scorer";
+import { buildProReadySnapshot } from "./engine/scorer";
 import { newSession, readSession, readSubmitted, SNAPSHOT_KEY, STORAGE_KEY, validateSnapshot } from "./engine/storage";
 import { CULTURAL_CONTEXTS, MODULES, type CulturalContext, type InstrumentManifest, type Likert, type Locale } from "./types/mtae";
 
@@ -37,12 +38,12 @@ export function App() {
   const pendingFocus = useRef(false);
 
   const { language, context, snapshot, current, answers } = session;
-  const demo = (snapshot?.instrument_manifest.item_bank_source ?? ITEM_BANK_SOURCE) === "synthetic_demo";
+  const synthetic = snapshot?.synthetic ?? session.synthetic;
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
   const question = S1_ITEMS[current] ?? S1_ITEMS[0]!;
   const draftAnswers = manifest && session.bankChecksum === manifest.checksum_sha256 ? answers : [];
   const activeAnswers = snapshot?.answers ?? draftAnswers;
-  const selected = activeAnswers.find(({ item_id }) => item_id === question.id);
+  const selected = activeAnswers.find(({ item_id }) => item_id === question.item_id);
   const completion = activeAnswers.length / S1_ITEMS.length;
   const selectedContext = snapshot?.cultural_context ?? context;
   const atLastQuestion = current === S1_ITEMS.length - 1;
@@ -52,7 +53,7 @@ export function App() {
     void buildInstrumentManifest().then((next) => {
       if (!active) return;
       setSession((previous) => previous.bankChecksum === next.checksum_sha256 ? previous : {
-        ...previous, bankChecksum: next.checksum_sha256, current: 0, answers: [],
+        ...previous, bankChecksum: next.checksum_sha256, current: 0, answers: [], synthetic: false,
       });
       setManifest(next);
     }).catch(() => { if (active) setManifestError(true); });
@@ -92,7 +93,7 @@ export function App() {
     }
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [question.id, snapshot]);
+  }, [question.item_id, snapshot]);
 
   useEffect(() => {
     if (snapshot) {
@@ -125,15 +126,15 @@ export function App() {
     const responseMs = selected?.response_ms ?? Math.max(0, Math.round(elapsed));
     setSession((old) => ({
       ...old,
-      answers: [...old.answers.filter(({ item_id }) => item_id !== question.id),
-        { item_id: question.id, raw, response_ms: responseMs }],
+      answers: [...old.answers.filter(({ item_id }) => item_id !== question.item_id),
+        { item_id: question.item_id, raw_score: raw, response_ms: responseMs }],
     }));
   }
 
   function applyPreset(preset: Preset) {
     if (!manifest || snapshot || submitting) return;
     setConfirmPartial(false);
-    setSession((old) => ({ ...old, answers: presetAnswers(preset), current: 0 }));
+    setSession((old) => ({ ...old, answers: presetAnswers(preset), synthetic: true, current: 0 }));
   }
 
   async function submit() {
@@ -149,9 +150,9 @@ export function App() {
       } catch {
         setStorageWarning(true);
       }
-      const final = existing ?? buildSnapshot(draftAnswers, {
+      const final = existing ?? buildProReadySnapshot(S1_ITEMS, draftAnswers, {
         manifest: currentManifest, language, culturalContext: context, normPack: loadNormPack(context),
-        subjectPseudonymId: crypto.randomUUID(), submittedAt: currentTime,
+        subjectPseudonymId: crypto.randomUUID(), submittedAt: currentTime, synthetic: session.synthetic,
       });
       if (!validateSnapshot(final)) throw new Error("The snapshot failed schema validation.");
       if (!existing) {
@@ -209,7 +210,7 @@ export function App() {
             <div><strong>玄關尺</strong><span>Men’s Individuation Compass</span></div>
           </div>
           <div className="header-actions">
-            <span className="pilot-pill"><i />{t("試行版", "Provisional / Pilot")}</span>
+            <span className="pilot-pill" title={t("試行／暫定，等待實證常模", "Pilot / Provisional — awaiting empirical Norm Pack")}><i />{t("試行版", "Provisional / Pilot")}</span>
             <div className="language-toggle" role="group" aria-label={t("介面語言", "Interface language")}>
               <button lang="zh-Hant" aria-pressed={language === "zh-Hant"} onClick={() => changeLanguage("zh-Hant")}>繁中</button>
               <button lang="en" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button>
@@ -223,10 +224,10 @@ export function App() {
           <nav className="module-nav" aria-label={t("四個模組", "Four modules")}>
             {MODULES.map((module) => {
               const moduleItems = S1_ITEMS.filter((item) => item.module === module);
-              const total = activeAnswers.filter(({ item_id }) => moduleItems.some(({ id }) => id === item_id)).length;
-              const next = moduleItems.find(({ id }) => !activeAnswers.some(({ item_id }) => item_id === id)) ?? moduleItems[0];
+              const total = activeAnswers.filter(({ item_id }) => moduleItems.some((item) => item.item_id === item_id)).length;
+              const next = moduleItems.find((item) => !activeAnswers.some(({ item_id }) => item_id === item.item_id)) ?? moduleItems[0];
               return <button key={module} className="module-link" aria-current={question.module === module && !snapshot ? "step" : undefined}
-                disabled={!!snapshot} onClick={() => goTo(S1_ITEMS.findIndex(({ id }) => id === next?.id))}>
+                disabled={!!snapshot} onClick={() => goTo(S1_ITEMS.findIndex(({ item_id }) => item_id === next?.item_id))}>
                 <span className="module-letter">{module.at(-1)}</span>
                 <span className="module-name"><strong>{MODULE_COPY[module]?.short[language]}</strong>
                   <small>{total} / 9 {t("題", "items")}</small></span>
@@ -243,7 +244,7 @@ export function App() {
           <div className="local-note">
             <span className="local-icon" aria-hidden="true" />
             <div><strong>{snapshot ? t("快照已定稿", "Snapshot finalized") : t("本機作答", "On this device")}</strong>
-              <p>{t("資料保存在此瀏覽器。", "Responses are stored in this browser.")}</p></div>
+              <p>{t("僅存於此瀏覽器的去識別試行資料。", "Local-only, de-identified pilot data.")}</p></div>
           </div>
         </aside>
         <main id="main-content">
@@ -260,8 +261,8 @@ export function App() {
             <div className="hero-art" aria-hidden="true"><div className="hero-orbit"><CompassMark className="hero-compass" /></div></div>
           </section>
 
-          {demo && <p className="demo-note"><i aria-hidden="true" />
-            {t("合成題庫示範。僅供驗收作答流程與計分，請勿用於個人評估。", "Synthetic item bank. For testing the questionnaire and scoring only. Do not use for personal assessment.")}</p>}
+          {synthetic && <p className="demo-note"><i aria-hidden="true" />
+            {t("合成作答，僅供驗證系統運作。", "Synthetic responses for engineering verification only.")}</p>}
           {manifestError && <p className="feedback" role="alert">{t("無法建立題庫校驗碼。請使用 HTTPS 或 localhost。", "The item bank checksum is unavailable. Open the app over HTTPS or localhost.")}</p>}
           {storageWarning && <p className="feedback" role="alert">{t("無法寫入瀏覽器儲存空間。請在離開前匯出已提交的快照。", "Browser storage is unavailable. Export your submitted snapshot before leaving.")}</p>}
           {submitError && <p className="feedback" role="alert">{t("無法提交快照。請重試。", "The snapshot could not be submitted. Please try again.")}</p>}
@@ -281,7 +282,7 @@ export function App() {
                 <legend>{t("這與你最近的情況有多相符？", "How closely does this match your recent experience?")}</legend>
                 <div className="choice-row">
                   {CHOICES.map((choice) => <label key={choice} className="choice">
-                    <input type="radio" name="rating" value={choice} checked={selected?.raw === choice} onChange={() => record(choice)}
+                    <input type="radio" name="rating" value={choice} checked={selected?.raw_score === choice} onChange={() => record(choice)}
                       aria-label={`${choice}${choice === 1 ? t("，非常不符合", ", strongly disagree") : choice === 6 ? t("，非常符合", ", strongly agree") : ""}`} />
                     <span>{choice}</span>
                   </label>)}
@@ -324,9 +325,13 @@ export function App() {
             <button className="secondary-button" onClick={() => setConfirmClear(false)}>{t("取消", "Cancel")}</button>
             <button className="primary-button" onClick={clear}>{t("確認清除", "Confirm clear")}</button>
           </div>}
+          <details className="support-details">
+            <summary>{t("支援資源", "Support resources")}</summary>
+            <HumanSupport language={language} />
+          </details>
           <footer className="footer">
             <span>MITAE v2.0 · MIC-36</span>
-            <span>{t("供自我反思的非臨床工具", "A non-clinical tool for self-reflection")}</span>
+            <span>{t("僅存本機的去識別試行 · 非臨床自我反思", "Local-only, de-identified pilot · Non-clinical self-reflection")}</span>
           </footer>
         </main>
       </div>

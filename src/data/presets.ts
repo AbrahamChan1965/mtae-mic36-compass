@@ -15,9 +15,9 @@ export function presetAnswers(preset: Preset): AnswerRecord[] {
   RED_RULE.corroboration.forEach(({ item }, index) => rawOverrides.set(item, preset === "redlock" && index === 0 ? 6 : 2));
 
   return S1_ITEMS.map((item, index) => {
-    const aligned = alignedOverrides.get(item.id) ?? (index % 2 === 0 ? 3 : 4);
+    const aligned = alignedOverrides.get(item.item_id) ?? (index % 2 === 0 ? 3 : 4);
     const inverted = item.polarity === "protective_factor" ? 7 - aligned : aligned;
-    const raw = rawOverrides.get(item.id) ?? (item.reverse_scored ? 7 - inverted : inverted);
-    return { item_id: item.id, raw: raw as Likert };
+    const raw = rawOverrides.get(item.item_id) ?? (item.reverse_scored ? 7 - inverted : inverted);
+    return { item_id: item.item_id, raw_score: raw as Likert };
   });
 }

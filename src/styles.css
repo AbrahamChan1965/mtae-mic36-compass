@@ -180,7 +180,12 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .safety-status { display: inline-flex; align-items: center; gap: 7px; color: inherit; font-family: var(--mono); }
 .safety-banner h2 { font-size: 24px; line-height: 1.25; margin: 6px 0 8px; }
 .safety-banner p { font-size: 13px; }
-.support-urgent { font-weight: 680; margin-top: 8px; }
+.human-support { margin-top: 10px; font-size: 13px; }
+.human-support p + p { margin-top: 6px; }
+.human-support p:first-child { font-weight: 650; }
+.human-support a { color: inherit; text-underline-offset: 3px; }
+.support-details { margin-top: 16px; color: var(--purple); font-size: 13px; }
+.support-details summary { cursor: pointer; width: fit-content; min-height: 30px; }
 .roadmap { border-left: 1px solid var(--state-line); padding-left: 22px; }
 .roadmap h3 { font-size: 13px; }
 .roadmap ul, .score-list, .gap-list { padding: 0; margin: 8px 0; list-style: none; }
