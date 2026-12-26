@@ -137,7 +137,6 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .likert legend { margin-bottom: 11px; padding: 0; color: var(--muted); font-size: 13px; }
 .choice-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; }
 .choice { position: relative; cursor: pointer; }
-.choice input { position: absolute; inset: 0; margin: 0; height: 100%; width: 100%; opacity: 0; cursor: inherit; }
 .choice span {
   display: grid; place-items: center; min-height: 54px; border: 1px solid #e0d7dc; border-radius: 9px;
   background: #fcf9f7; color: var(--purple); font: 650 17px/1 var(--mono);
@@ -155,6 +154,7 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .primary-button { border: 1px solid var(--purple); background: var(--purple); color: #fff; }
 .primary-button:hover:not(:disabled) { background: #3b205b; }
 .secondary-button { border: 1px solid #e2d9e4; background: #fffcfa; color: var(--purple); }
+.restart-button { margin-top: 14px; }
 .secondary-button:hover:not(:disabled), .presets button:hover:not(:disabled) { background: #f0e9f4; }
 .primary-button:disabled, .secondary-button:disabled, .presets button:disabled { opacity: .52; }
 .link-button { border: 0; background: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
