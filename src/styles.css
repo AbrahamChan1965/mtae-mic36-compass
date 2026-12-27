@@ -326,3 +326,13 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
   .reading-header { grid-template-columns: minmax(0, 1fr); }
   .reading-header a { width: fit-content; }
 }
+
+.pilot-na { margin-top: 12px; }
+.pilot-na[aria-pressed="true"] { border-color: var(--purple); color: var(--purple); background: #f1ebf6; }
+.pilot-archive details { margin-top: 12px; }
+.pilot-archive li { margin-bottom: 6px; }
+
+@media (max-width: 760px) {
+  .pilot-module-nav .module-name strong { overflow-wrap: anywhere; }
+  .pilot-module-nav .module-link { align-content: start; }
+}

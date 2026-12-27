@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
-import { MODULE_COPY } from "./data/knowledge";
-import { loadNormPack } from "./data/norm-packs";
-import { PRESETS, presetAnswers, type Preset } from "./data/presets";
-import { S1_ITEMS } from "./data/s1-items";
-import { ConceptHandbook } from "./components/ConceptHandbook";
 import { HumanSupport } from "./components/HumanSupport";
-import { Results } from "./components/Results";
-import { buildProReadySnapshot } from "./engine/scorer";
-import { newSession, readSession, readSubmitted, SNAPSHOT_KEY, STORAGE_KEY, validateSnapshot } from "./engine/storage";
-import { CULTURAL_CONTEXTS, MODULES, type CulturalContext, type InstrumentManifest, type Likert, type Locale } from "./types/mtae";
+import { MensPilotHandbook, MensPilotResults } from "./components/MensPilotResults";
+import { MENS_PILOT_ITEMS, PILOT_CONTEXTS, PILOT_DOMAINS, PILOT_DOMAIN_KEYS, type PilotContext } from "./data/mens-pilot";
+import { S1_ITEMS } from "./data/s1-items";
+import { buildMensPilotSnapshot, mensPilotPreset, PILOT_PRESETS, type MensPilotManifest } from "./engine/mens-pilot";
+import { newPilotSession, PILOT_DRAFT_KEY, PILOT_SNAPSHOT_KEY, readPilotSession, readPilotSubmitted, validatePilotSnapshot } from "./engine/pilot-storage";
+import { readSession as readLegacySession } from "./engine/storage";
+import type { Likert, Locale } from "./types/mtae";
 
 const CHOICES = [1, 2, 3, 4, 5, 6] as const;
-declare const __MIC36_INSTRUMENT_MANIFEST__: InstrumentManifest;
-const manifest = Object.freeze(__MIC36_INSTRUMENT_MANIFEST__);
+declare const __MIC36_MEN_MANIFEST__: MensPilotManifest;
+const manifest = Object.freeze(__MIC36_MEN_MANIFEST__);
 const numberLabel = (number: number) => String(number).padStart(2, "0");
-const CONTEXT_COPY: Record<CulturalContext, Record<Locale, string>> = {
-  EA: { "zh-Hant": "東亞", en: "East Asian" },
-  WM: { "zh-Hant": "西方現代", en: "Western modern" },
-  HYBRID: { "zh-Hant": "跨文化", en: "Hybrid" },
-};
+
+function downloadJson(value: unknown, filename: string) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2) + "\n"], { type: "application/json" }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function CompassMark({ className = "" }: { className?: string }) {
   return <div className={`compass-mark ${className}`} aria-hidden="true"><i /><i /><i /><i /></div>;
@@ -30,7 +32,7 @@ async function saveWithSnapshotLock(save: () => void) {
   try {
     const locks = navigator.locks;
     if (locks) {
-      await locks.request(SNAPSHOT_KEY, () => {
+      await locks.request(PILOT_SNAPSHOT_KEY, () => {
         started = true;
         save();
       });
@@ -44,11 +46,8 @@ async function saveWithSnapshotLock(save: () => void) {
 }
 
 export function App() {
-  const [session, setSession] = useState(() => {
-    const saved = readSession();
-    if (saved.bankChecksum === manifest.checksum_sha256) return saved;
-    return { ...saved, bankChecksum: manifest.checksum_sha256, current: 0, answers: [], synthetic: false };
-  });
+  const [session, setSession] = useState(() => readPilotSession(manifest.checksum_sha256));
+  const [legacy] = useState(readLegacySession);
   const [storageWarning, setStorageWarning] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [confirmPartial, setConfirmPartial] = useState(false);
@@ -63,20 +62,24 @@ export function App() {
   const { language, context, snapshot, current, answers } = session;
   const synthetic = snapshot?.synthetic ?? session.synthetic;
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
-  const question = S1_ITEMS[current] ?? S1_ITEMS[0]!;
-  const draftAnswers = session.bankChecksum === manifest.checksum_sha256 ? answers : [];
+  const question = MENS_PILOT_ITEMS[current] ?? MENS_PILOT_ITEMS[0]!;
+  const draftAnswers = answers;
   const activeAnswers = snapshot?.answers ?? draftAnswers;
   const selected = activeAnswers.find(({ item_id }) => item_id === question.item_id);
-  const completion = activeAnswers.length / S1_ITEMS.length;
+  const notApplicable = snapshot?.not_applicable ?? session.notApplicable;
+  const marked = new Set([...activeAnswers.map(({ item_id }) => item_id), ...notApplicable]);
+  const remaining = MENS_PILOT_ITEMS.length - marked.size;
+  const completion = marked.size / MENS_PILOT_ITEMS.length;
   const selectedContext = snapshot?.cultural_context ?? context;
-  const atLastQuestion = current === S1_ITEMS.length - 1;
+  const atLastQuestion = current === MENS_PILOT_ITEMS.length - 1;
+  const legacyAnswers = legacy.snapshot?.answers ?? legacy.answers;
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   useEffect(() => {
     if (snapshot) return;
     try {
       const { snapshot: frozen, ...draft } = session;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(draft));
+      localStorage.setItem(PILOT_DRAFT_KEY, JSON.stringify(draft));
       setStorageWarning(false);
     } catch {
       setStorageWarning(true);
@@ -85,8 +88,8 @@ export function App() {
 
   useEffect(() => {
     function checkSnapshot(event: StorageEvent) {
-      if (event.key !== SNAPSHOT_KEY && event.key !== null) return;
-      const latest = readSession();
+      if (event.key !== PILOT_SNAPSHOT_KEY && event.key !== null) return;
+      const latest = readPilotSession(manifest.checksum_sha256);
       setSession((previous) => latest.snapshot ? { ...previous, snapshot: latest.snapshot }
         : { ...latest, language: previous.language, context: previous.context, bankChecksum: previous.bankChecksum });
     }
@@ -116,7 +119,7 @@ export function App() {
   }, [current, snapshot]);
 
   function goTo(index: number) {
-    if (snapshot || submitting || index === current || index < 0 || index >= S1_ITEMS.length) return;
+    if (snapshot || submitting || index === current || index < 0 || index >= MENS_PILOT_ITEMS.length) return;
     pendingFocus.current = true;
     setConfirmPartial(false);
     setSession((old) => ({ ...old, current: index }));
@@ -127,8 +130,8 @@ export function App() {
   }
 
   function changeContext(event: ChangeEvent<HTMLSelectElement>) {
-    const value = event.target.value as CulturalContext;
-    if (!snapshot && CULTURAL_CONTEXTS.includes(value)) setSession((old) => ({ ...old, context: value }));
+    const value = event.target.value as PilotContext;
+    if (!snapshot && Object.hasOwn(PILOT_CONTEXTS, value)) setSession((old) => ({ ...old, context: value }));
   }
 
   function record(raw: Likert) {
@@ -137,15 +140,28 @@ export function App() {
     const responseMs = selected?.response_ms ?? Math.max(0, Math.round(elapsed));
     setSession((old) => ({
       ...old,
+      notApplicable: old.notApplicable.filter((id) => id !== question.item_id),
       answers: [...old.answers.filter(({ item_id }) => item_id !== question.item_id),
         { item_id: question.item_id, raw_score: raw, response_ms: responseMs }],
     }));
   }
 
-  function applyPreset(preset: Preset) {
+  function toggleNotApplicable() {
+    if (snapshot || submitting || !question.notApplicable) return;
+    setConfirmPartial(false);
+    setSession((old) => ({
+      ...old,
+      answers: old.answers.filter(({ item_id }) => item_id !== question.item_id),
+      notApplicable: old.notApplicable.includes(question.item_id)
+        ? old.notApplicable.filter((id) => id !== question.item_id)
+        : [...old.notApplicable, question.item_id],
+    }));
+  }
+
+  function applyPreset(preset: typeof PILOT_PRESETS[number]) {
     if (snapshot || submitting) return;
     setConfirmPartial(false);
-    setSession((old) => ({ ...old, answers: presetAnswers(preset), synthetic: true, current: 0 }));
+    setSession((old) => ({ ...old, answers: mensPilotPreset(preset), notApplicable: [], synthetic: true, current: 0 }));
   }
 
   async function submit() {
@@ -156,20 +172,20 @@ export function App() {
     function save() {
       let existing = null;
       try {
-        existing = readSubmitted();
+        existing = readPilotSubmitted(manifest.checksum_sha256);
       } catch {
         setStorageWarning(true);
       }
-      const final = existing ?? buildProReadySnapshot(S1_ITEMS, draftAnswers, {
-        manifest, language, culturalContext: context, normPack: loadNormPack(context),
-        subjectPseudonymId: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      const final = existing ?? buildMensPilotSnapshot({
+        answers: draftAnswers, notApplicable: session.notApplicable, manifest, language, context,
+        pseudonym: crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)),
           (byte) => byte.toString(16).padStart(2, "0")).join(""),
         submittedAt: currentTime, synthetic: session.synthetic,
       });
-      if (!validateSnapshot(final)) throw new Error("The snapshot failed schema validation.");
+      if (!validatePilotSnapshot(final)) throw new Error("The snapshot failed schema validation.");
       if (!existing) {
         try {
-          localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(final));
+          localStorage.setItem(PILOT_SNAPSHOT_KEY, JSON.stringify(final));
         } catch {
           setStorageWarning(true);
         }
@@ -189,31 +205,21 @@ export function App() {
 
   function clear() {
     try {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(SNAPSHOT_KEY);
+      localStorage.removeItem(PILOT_DRAFT_KEY);
+      localStorage.removeItem(PILOT_SNAPSHOT_KEY);
       setStorageWarning(false);
     } catch {
       setStorageWarning(true);
       return;
     }
     pendingFocus.current = true;
-    setSession({ ...newSession(), language, context, bankChecksum: manifest.checksum_sha256 });
+    setSession({ ...newPilotSession(manifest.checksum_sha256), language, context });
     setConfirmClear(false);
     setConfirmPartial(false);
   }
 
-  function downloadSnapshot() {
-    if (!snapshot) return;
-    const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2) + "\n"], { type: "application/json" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `MIC-36-wave-${snapshot.wave_index}-${snapshot.exported_at.slice(0, 10)}.json`;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
   const clearConfirmation = confirmClear && <div className="surface confirm-box">
-    <p>{t("這會刪除此瀏覽器中保存的草稿與快照。", "This clears the draft and snapshot saved in this browser.")}</p>
+    <p>{t("這會清除此瀏覽器中的男版修訂稿與結果。", "This clears the revised men’s pilot draft and result from this browser.")}</p>
     <button className="secondary-button" onClick={() => setConfirmClear(false)}>{t("取消", "Cancel")}</button>
     <button className="primary-button" onClick={clear}>{t("確認清除", "Confirm clear")}</button>
   </div>;
@@ -228,7 +234,7 @@ export function App() {
             <div><strong>玄關尺</strong><span>Men’s Individuation Compass</span></div>
           </div>
           <div className="header-actions">
-            <span className="pilot-pill" title={t("試行／暫定，等待實證常模", "Pilot / Provisional — awaiting empirical Norm Pack")}><i />{t("試行版", "Provisional / Pilot")}</span>
+            <span className="pilot-pill" title={t("36 題男版修訂試行", "Revised 36-item men’s pilot")}><i />{t("男版試行", "Men’s pilot")}</span>
             <div className="language-toggle" role="group" aria-label={t("介面語言", "Interface language")}>
               <button lang="zh-Hant" aria-pressed={language === "zh-Hant"} onClick={() => changeLanguage("zh-Hant")}>繁中</button>
               <button lang="en" aria-pressed={language === "en"} onClick={() => changeLanguage("en")}>EN</button>
@@ -239,16 +245,16 @@ export function App() {
       <div className="workspace">
         <aside className="sidebar" aria-label={t("問卷導覽", "Questionnaire navigation")}>
           <div className="sidebar-heading"><span className="eyebrow">MIC-36 / S1</span><h2>{t("覺察路徑", "Reflection path")}</h2></div>
-          <nav className="module-nav" aria-label={t("四個模組", "Four modules")}>
-            {MODULES.map((module) => {
-              const moduleItems = S1_ITEMS.filter((item) => item.module === module);
-              const total = activeAnswers.filter(({ item_id }) => moduleItems.some((item) => item.item_id === item_id)).length;
-              const next = moduleItems.find((item) => !activeAnswers.some(({ item_id }) => item_id === item.item_id)) ?? moduleItems[0];
-              return <button key={module} className="module-link" aria-current={question.module === module && !snapshot ? "step" : undefined}
-                disabled={!!snapshot || submitting} onClick={() => goTo(S1_ITEMS.findIndex(({ item_id }) => item_id === next?.item_id))}>
-                <span className="module-letter">{module.at(-1)}</span>
-                <span className="module-name"><strong>{MODULE_COPY[module]?.short[language]}</strong>
-                  <small>{total} / 9 {t("題", "items")}</small></span>
+          <nav className="module-nav pilot-module-nav" aria-label={t("八個面向", "Eight areas")}>
+            {PILOT_DOMAIN_KEYS.map((domain, index) => {
+              const items = MENS_PILOT_ITEMS.filter((item) => item.domain === domain);
+              const total = items.filter(({ item_id }) => marked.has(item_id)).length;
+              const next = items.find(({ item_id }) => !marked.has(item_id)) ?? items[0];
+              return <button key={domain} className="module-link" aria-current={question.domain === domain && !snapshot ? "step" : undefined}
+                disabled={!!snapshot || submitting} onClick={() => goTo(MENS_PILOT_ITEMS.findIndex(({ item_id }) => item_id === next?.item_id))}>
+                <span className="module-letter">{index + 1}</span>
+                <span className="module-name"><strong>{PILOT_DOMAINS[domain].name[language]}</strong>
+                  <small>{total} / {items.length} {t("題", "items")}</small></span>
                 <span className="module-arrow" aria-hidden="true">›</span>
               </button>;
             })}
@@ -256,7 +262,7 @@ export function App() {
           <section className="sidebar-settings">
             <label htmlFor="context">{t("文化脈絡", "Cultural context")}</label>
             <select id="context" value={selectedContext} disabled={!!snapshot || submitting} onChange={changeContext}>
-              {CULTURAL_CONTEXTS.map((value) => <option key={value} value={value}>{CONTEXT_COPY[value][language]} ({value})</option>)}
+              {Object.entries(PILOT_CONTEXTS).map(([value, label]) => <option key={value} value={value}>{label[language]}</option>)}
             </select>
           </section>
           <div className="local-note">
@@ -273,8 +279,8 @@ export function App() {
                 ? <h1 tabIndex={-1} ref={resultHeading}>{t("覺察結果", "Your reflection")}</h1>
                 : <h1>{t("回看此刻的自己", "Take stock of where you are")}</h1>}
               <p className="hero-summary">{snapshot
-                ? t("提交時的作答、計分與安全狀態已封存。", "Your responses, scores and safety status were captured at submission.")
-                : t("從日常角色、人際連結與人生轉折，回看自己的近況。", "Reflect on the roles you hold, the people you turn to and the changes you are navigating.")}</p>
+                ? t("提交時的作答與安全狀態已儲存於此瀏覽器。", "Your responses and safety status at submission are saved in this browser.")
+                : t("這是中老年男性的 36 題體驗版。請回想最近四週的情況，題目另有指定時段時以題目為準。可以略過個別題目。", "This 36-item pilot is for men in midlife and older age. Think about the past four weeks unless the item gives another timeframe. You can skip individual items.")}</p>
               {snapshot && <button className="secondary-button restart-button" aria-expanded={confirmClear}
                 onClick={() => setConfirmClear(!confirmClear)}>{t("重新作答", "Start again")}</button>}
             </div>
@@ -286,15 +292,16 @@ export function App() {
           {storageWarning && <p className="feedback" role="alert">{t("無法寫入瀏覽器儲存空間。請在離開前匯出已提交的快照。", "Browser storage is unavailable. Export your submitted snapshot before leaving.")}</p>}
           {submitError && <p className="feedback" role="alert">{t("無法提交快照。請重試。", "The snapshot could not be submitted. Please try again.")}</p>}
 
-          {snapshot ? <>{clearConfirmation}<Results snapshot={snapshot} language={language} /></> : <>
+          {snapshot ? <>{clearConfirmation}<MensPilotResults snapshot={snapshot} language={language} /></> : <>
             <section className="surface question-card" aria-labelledby="question-title">
               <div className="question-meta">
-                <span className="module-pill"><span aria-hidden="true">{question.module.at(-1)}</span>{MODULE_COPY[question.module]?.title[language]}</span>
-                <span className="question-index">{t("第", "ITEM")} <strong>{numberLabel(current + 1)}</strong> / {S1_ITEMS.length}</span>
+                <span className="module-pill"><span aria-hidden="true">{PILOT_DOMAIN_KEYS.indexOf(question.domain) + 1}</span>{PILOT_DOMAINS[question.domain].name[language]}</span>
+                <span className="question-index">{t("第", "ITEM")} <strong>{numberLabel(current + 1)}</strong> / {MENS_PILOT_ITEMS.length}</span>
               </div>
               <div className="progress-row">
                 <progress aria-label={t("作答進度", "Response progress")} max={1} value={completion} />
-                <span aria-live="polite">{t("已答", "Answered")} {activeAnswers.length} / {S1_ITEMS.length}</span>
+                <span aria-live="polite">{t("已答", "Rated")} {activeAnswers.length} / {MENS_PILOT_ITEMS.length}
+                  {notApplicable.length > 0 && t(` · ${notApplicable.length} 題不適用`, ` · ${notApplicable.length} N/A`)}</span>
               </div>
               <h2 id="question-title" ref={questionHeading} tabIndex={-1}>{question.prompt[language]}</h2>
               <fieldset key={question.item_id} className="likert" disabled={submitting}>
@@ -311,6 +318,10 @@ export function App() {
                   })}
                 </div>
                 <div className="scale-ends" aria-hidden="true"><span>{t("非常不符合", "Strongly disagree")}</span><span>{t("非常符合", "Strongly agree")}</span></div>
+                {question.notApplicable && <button className="secondary-button pilot-na" type="button"
+                  aria-pressed={notApplicable.includes(question.item_id)} onClick={toggleNotApplicable}>
+                  {t("不適用", "Not applicable")}
+                </button>}
               </fieldset>
               <div className="question-actions">
                 <button className="secondary-button" disabled={current === 0 || submitting} onClick={() => goTo(current - 1)}>
@@ -325,15 +336,15 @@ export function App() {
                 </div>
               </div>
               {confirmPartial && <div className="confirm-box">
-                <p>{t(`仍有 ${S1_ITEMS.length - activeAnswers.length} 題未作答。提交後這份快照即定稿。`,
-                  `${S1_ITEMS.length - activeAnswers.length} items are unanswered. Submitting finalizes this snapshot.`)}</p>
+                <p>{t(`仍有 ${remaining} 題未作答。提交後這份快照即定稿。`,
+                  `${remaining} items are unanswered. Submitting finalizes this snapshot.`)}</p>
                 <button className="secondary-button" onClick={() => setConfirmPartial(false)}>{t("繼續作答", "Keep answering")}</button>
                 <button className="primary-button" disabled={submitting} onClick={() => void submit()}>{t("確認提交", "Confirm submission")}</button>
               </div>}
             </section>
             <div className="tools-row">
               <div className="presets"><span>{t("驗收範例", "Test presets")}</span>
-                {PRESETS.map((preset) => <button key={preset} type="button" onClick={() => applyPreset(preset)}
+                {PILOT_PRESETS.map((preset) => <button key={preset} type="button" onClick={() => applyPreset(preset)}
                   disabled={submitting}>{preset}</button>)}
               </div>
               <button className="link-button" onClick={() => setConfirmClear(true)}>{t("清除本機作答", "Clear local draft")}</button>
@@ -341,15 +352,28 @@ export function App() {
             {clearConfirmation}
           </>}
           {snapshot && <div className="snapshot-actions">
-            <button className="primary-button" onClick={downloadSnapshot}>{t("匯出 JSON 快照", "Export JSON snapshot")} <span aria-hidden="true">↓</span></button>
+            <button className="primary-button" onClick={() => downloadJson(snapshot, `MIC-36-MEN-R1-${snapshot.exported_at.slice(0, 10)}.json`)}>{t("匯出 JSON 快照", "Export JSON snapshot")} <span aria-hidden="true">↓</span></button>
           </div>}
-          <ConceptHandbook language={language} />
+          <MensPilotHandbook language={language} />
+          {legacyAnswers.length > 0 && <details className="surface concept-handbook pilot-archive">
+            <summary>{t("前版作答紀錄", "Previous edition responses")}</summary>
+            <p>{t("前版的題目和計分規則與修訂版有差異。以下可查看原始作答。", "The previous edition used different items and scoring. Its original responses are available here.")}</p>
+            <button className="secondary-button" onClick={() => downloadJson(legacy.snapshot ?? {
+              language: legacy.language, cultural_context: legacy.context, answers: legacyAnswers, synthetic: legacy.synthetic,
+            }, "MIC-36-previous-edition.json")}>{t("匯出前版紀錄", "Export previous record")}</button>
+            <details><summary>{t("查看前版原始作答", "View previous item responses")}</summary>
+              <ol>{legacyAnswers.map(({ item_id, raw_score }) => {
+                const item = S1_ITEMS.find((entry) => entry.item_id === item_id);
+                return <li key={item_id}>{item?.prompt[language] ?? item_id} <strong>{raw_score} / 6</strong></li>;
+              })}</ol>
+            </details>
+          </details>}
           <details className="support-details">
             <summary>{t("支援資源", "Support resources")}</summary>
             <HumanSupport language={language} />
           </details>
           <footer className="footer">
-            <span>MITAE v2.0 · MIC-36</span>
+            <span>MITAE v2.0 · MIC-36-MEN-R1</span>
             <span>{t("僅存本機的去識別試行 · 非臨床自我反思", "Local-only, de-identified pilot · Non-clinical self-reflection")}</span>
           </footer>
         </main>

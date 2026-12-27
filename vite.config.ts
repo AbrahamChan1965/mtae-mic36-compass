@@ -1,9 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import { buildInstrumentManifest } from "./src/data/s1-items";
+import { buildMensPilotManifest } from "./src/data/mens-pilot";
 
 export default defineConfig(async () => ({
-  define: { __MIC36_INSTRUMENT_MANIFEST__: JSON.stringify(await buildInstrumentManifest()) },
+  define: { __MIC36_MEN_MANIFEST__: JSON.stringify(await buildMensPilotManifest()) },
   plugins: [react(), viteSingleFile()],
 }));

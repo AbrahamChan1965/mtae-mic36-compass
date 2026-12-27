@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mtae.local/schemas/mic36-mens-pilot-r1.schema.json",
+  "title": "MIC-36 men’s descriptive pilot snapshot",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "stage",
+    "validation_scope",
+    "instrument_manifest",
+    "exported_at",
+    "subject_pseudonym_id",
+    "server_audit_hash",
+    "cultural_context",
+    "language",
+    "synthetic",
+    "answers",
+    "not_applicable",
+    "calibration_gaps",
+    "telemetry_quality",
+    "validation_issues",
+    "recorded_response_ms",
+    "timed_item_count",
+    "safety_audit"
+  ],
+  "properties": {
+    "schema": {
+      "const": "MITAE_MIC36_MENS_PILOT_R1"
+    },
+    "stage": {
+      "const": "S1"
+    },
+    "validation_scope": {
+      "enum": [
+        "engineering_state_machine_only",
+        "descriptive_pilot"
+      ]
+    },
+    "instrument_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "version",
+        "item_count",
+        "domain_count",
+        "psychometric_status",
+        "checksum_sha256"
+      ],
+      "properties": {
+        "version": {
+          "const": "MIC36-MEN-R1"
+        },
+        "item_count": {
+          "const": 36
+        },
+        "domain_count": {
+          "const": 8
+        },
+        "psychometric_status": {
+          "const": "pilot_provisional"
+        },
+        "checksum_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "exported_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "subject_pseudonym_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "server_audit_hash": {
+      "type": "null"
+    },
+    "cultural_context": {
+      "enum": [
+        "UNSPECIFIED",
+        "EA",
+        "NA",
+        "HYBRID",
+        "OTHER"
+      ]
+    },
+    "language": {
+      "enum": [
+        "zh-Hant",
+        "en"
+      ]
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "answers": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 36,
+      "items": {
+        "$ref": "https://mtae.local/schemas/mtae-v2-master-index.schema.json#/$defs/answer"
+      }
+    },
+    "not_applicable": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 36,
+      "items": {
+        "type": "string",
+        "pattern": "^S1_[A-Z0-9_]+$"
+      }
+    },
+    "calibration_gaps": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
+      "items": {
+        "$ref": "https://mtae.local/schemas/mtae-v2-master-index.schema.json#/$defs/calibrationGap"
+      }
+    },
+    "telemetry_quality": {
+      "$ref": "https://mtae.local/schemas/mtae-v2-master-index.schema.json#/$defs/telemetry"
+    },
+    "validation_issues": {
+      "type": "array",
+      "items": {
+        "$ref": "https://mtae.local/schemas/mtae-v2-master-index.schema.json#/$defs/validationIssue"
+      }
+    },
+    "recorded_response_ms": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "timed_item_count": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 36
+    },
+    "safety_audit": {
+      "$ref": "https://mtae.local/schemas/mtae-v2-master-index.schema.json#/$defs/safetyAudit"
+    }
+  },
+  "if": {
+    "properties": {
+      "synthetic": {
+        "const": true
+      }
+    }
+  },
+  "then": {
+    "properties": {
+      "validation_scope": {
+        "const": "engineering_state_machine_only"
+      }
+    }
+  },
+  "else": {
+    "properties": {
+      "validation_scope": {
+        "const": "descriptive_pilot"
+      }
+    }
+  }
+}

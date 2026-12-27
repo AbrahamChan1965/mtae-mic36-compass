@@ -15,7 +15,7 @@ export const RED_RULE = {
   ],
 } as const;
 
-const PAIR_ITEMS = {
+export const PAIR_ITEMS = {
   PAIR_DEFENSE_01: ["S1_SCH04_01", "S1_SCH01_01"],
   PAIR_DEFENSE_02: ["S1_SCH05_02", "S1_SCH02_02"],
   PAIR_DEFENSE_03: ["S1_SCH01_02", "S1_SCH07_05"],
@@ -102,7 +102,7 @@ function validatedConfig(overrides: Partial<QualityConfig>): QualityConfig {
   return config;
 }
 
-function validateAnswers(index: ReadonlyMap<ItemId, S1Item>, records: readonly unknown[], config: QualityConfig) {
+function validateAnswers(index: ReadonlyMap<ItemId, Pick<S1Item, "item_id">>, records: readonly unknown[], config: QualityConfig) {
   if (!Array.isArray(records)) throw new Error("S1 answers must be an array.");
   const answers = new Map<ItemId, AnswerRecord>();
   const unknownIds = new Set<string>();
@@ -197,6 +197,10 @@ function validateAnswers(index: ReadonlyMap<ItemId, S1Item>, records: readonly u
   return { answers, orderedAnswers, quality, issues };
 }
 
+export function assessAnswerQuality(items: readonly Pick<S1Item, "item_id">[], records: readonly unknown[]) {
+  return validateAnswers(new Map(items.map((item) => [item.item_id, item])), records, DEFAULT_QUALITY_CONFIG);
+}
+
 export interface EvaluationOptions {
   culturalContext?: CulturalContext;
   manifest?: InstrumentManifest;
@@ -224,8 +228,9 @@ function roundTenths(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-function evaluateSafety(
-  items: readonly S1Item[], raw: ReadonlyMap<ItemId, AnswerRecord>, gaps: CalibrationGap[], options: EvaluationOptions,
+export function evaluateSafety(
+  items: readonly Pick<S1Item, "item_id" | "crisis_trigger_rule">[], raw: ReadonlyMap<ItemId, AnswerRecord>,
+  gaps: readonly CalibrationGap[], options: EvaluationOptions,
 ): SafetyAudit {
   const primaryRaw = raw.get(RED_RULE.primary)?.raw_score ?? 0;
   const primary = primaryRaw >= RED_RULE.minRaw;

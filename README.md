@@ -16,7 +16,13 @@ npm run preview
 
 The build embeds the application, styles, Noto Sans TC and item-bank checksum in `dist/index.html`. For Cloudflare Pages, set the build command to `npm run build` and the output directory to `dist`. The file can be served offline on localhost.
 
-## Item source and scoring API
+## Revised 36-item men’s experience
+
+`MIC36-MEN-R1` is the active questionnaire. The [revised item bank](src/data/mens-pilot.ts) covers eight content areas and retains the original wording for the ten safety and calibration anchors. The results link individual difficulty, resource and context responses to the bilingual [Concept Bible](docs/CONCEPT_BIBLE_MIC36_MENS_R1.md). The eight areas are descriptive pending validation. They have no standardized score or common cultural norm.
+
+The [R1 snapshot schema](schemas/mic36-mens-pilot-r1.schema.json) distinguishes unanswered items from items marked not applicable. It records measured per-item and cumulative response time and binds the revised bank checksum. Drafts and R1 results use new browser-local keys. Older local records can be viewed and exported in the same browser. Real pilot timing and missingness can inform the later approximately 120-item version.
+
+## Previous four-module edition and scoring API
 
 - [Handoff specification](docs/HANDOFF_MITAE_MIC36.md)
 - [Authoritative item source](src/data/s1-authoritative.json)
@@ -25,9 +31,9 @@ The build embeds the application, styles, Noto Sans TC and item-bank checksum in
 
 The source has 36 items, with 9 per module and 15 reverse-scored items. The manifest reports both the declared count and the count calculated from the original item flags. `stem_direction` is an editorial annotation for wording-effect analysis.
 
-`src/engine/scorer.ts` is deterministic TypeScript with no browser state or network access. Its main entry point is `scoreS1(items, answers, qualityConfig?, options?)`. Responses contain `item_id`, `raw_score` and optional `response_ms`. `buildSnapshot(items, answers, options, qualityConfig?)` emits `MITAE_MIC36_SNAPSHOT_V2`. The app calls `buildProReadySnapshot` to export `MITAE_MIC36_SNAPSHOT_V2_PRO_READY` with a bank manifest. Both envelopes and the Master Index are covered by the JSON Schema.
+`src/engine/scorer.ts` is deterministic TypeScript with no browser state or network access. Its main entry point is `scoreS1(items, answers, qualityConfig?, options?)`. Responses contain `item_id`, `raw_score` and optional `response_ms`. `buildSnapshot(items, answers, options, qualityConfig?)` emits `MITAE_MIC36_SNAPSHOT_V2`. The previous app used `buildProReadySnapshot` to export `MITAE_MIC36_SNAPSHOT_V2_PRO_READY` with a bank manifest. Both envelopes and the Master Index are covered by the JSON Schema.
 
-Missingness uses all 36 items. Straightlining uses the share of valid answers with the most frequent rating and requires at least six answers. Each measured duration below 1200 ms is flagged by default. The median uses measured answers only. If valid duplicate scores disagree, scoring keeps the highest raw score so the safety check can see the stronger signal. Data-quality issues and pairwise calibration prompts are independent of the safety state.
+Previous-edition missingness uses all 36 items. R1 uses the count of applicable items. Straightlining uses the share of valid answers with the most frequent rating and requires at least six answers. Each measured duration below 1200 ms is flagged by default. The median uses measured answers only. If valid duplicate scores disagree, scoring keeps the highest raw score so the safety check can see the stronger signal. Data-quality issues and pairwise calibration prompts are independent of the safety state.
 
 ## Norm Pack
 
