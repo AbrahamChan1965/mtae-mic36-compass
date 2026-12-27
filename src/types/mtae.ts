@@ -23,7 +23,7 @@ export interface S1Item {
   readonly reverse_scored: boolean;
   readonly weight: number;
   readonly stem_direction: "positive" | "negative";
-  readonly extensions?: Readonly<{ calibration_pair_id?: PairId | null }>;
+  readonly extensions?: Readonly<{ calibration_pair_id?: PairId | null; concept_code?: string }>;
   readonly crisis_trigger_rule?: Readonly<{ mode: "amber_review_only"; min_score_to_flag: Likert }>;
 }
 

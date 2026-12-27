@@ -4,6 +4,7 @@ import { MODULE_COPY } from "./data/knowledge";
 import { loadNormPack } from "./data/norm-packs";
 import { PRESETS, presetAnswers, type Preset } from "./data/presets";
 import { S1_ITEMS } from "./data/s1-items";
+import { ConceptHandbook } from "./components/ConceptHandbook";
 import { HumanSupport } from "./components/HumanSupport";
 import { Results } from "./components/Results";
 import { buildProReadySnapshot } from "./engine/scorer";
@@ -342,6 +343,7 @@ export function App() {
           {snapshot && <div className="snapshot-actions">
             <button className="primary-button" onClick={downloadSnapshot}>{t("匯出 JSON 快照", "Export JSON snapshot")} <span aria-hidden="true">↓</span></button>
           </div>}
+          <ConceptHandbook language={language} />
           <details className="support-details">
             <summary>{t("支援資源", "Support resources")}</summary>
             <HumanSupport language={language} />

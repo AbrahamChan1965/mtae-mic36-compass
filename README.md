@@ -21,6 +21,7 @@ The build embeds the application, styles, Noto Sans TC and item-bank checksum in
 - [Handoff specification](docs/HANDOFF_MITAE_MIC36.md)
 - [Authoritative item source](src/data/s1-authoritative.json)
 - [Knowledge graph](kg/mtae-mic36-kg.jsonld)
+- [Concept Bible and item mappings](docs/CONCEPT_BIBLE_MIC36.md)
 
 The source has 36 items, with 9 per module and 15 reverse-scored items. The manifest reports both the declared count and the count calculated from the original item flags. `stem_direction` is an editorial annotation for wording-effect analysis.
 

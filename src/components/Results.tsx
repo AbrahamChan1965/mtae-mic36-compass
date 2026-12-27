@@ -1,6 +1,7 @@
 import { MODULE_COPY } from "../data/knowledge";
 import type { Locale, ProReadySnapshotV2 } from "../types/mtae";
 import { FunnelLockBanner } from "./FunnelLockBanner";
+import { ProfileInterpretation } from "./ProfileInterpretation";
 import { RadarChart } from "./RadarChart";
 
 export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; language: Locale }) {
@@ -19,6 +20,7 @@ export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; 
 
   return <>
     <FunnelLockBanner audit={snapshot.safety_audit} language={language} />
+    <ProfileInterpretation snapshot={snapshot} language={language} />
     <section className="surface results-profile" aria-labelledby="profile-title">
       <div>
         <p className="eyebrow">{t("四個覺察面向", "Four areas of reflection")}</p>

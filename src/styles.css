@@ -260,3 +260,58 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
   .question-actions button { font-size: 11px; padding-inline: 8px; }
   .result-details, .results-profile { grid-template-columns: 1fr; }
 }
+
+.profile-reading { margin-top: 22px; }
+.reading-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 5px 15px;
+  margin-bottom: 14px;
+}
+.reading-header h2 { font-size: clamp(21px, 2.5vw, 28px); line-height: 1.3; }
+.reading-header a, .concept-sources a, .handbook-download { color: var(--purple); text-underline-offset: 3px; }
+.reading-header a { font-weight: 650; }
+.reading-header p { grid-column: 1 / -1; font-size: 14px; }
+.reading-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.reading-card { min-width: 0; padding: clamp(16px, 2.25vw, 26px); }
+.reading-card header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 5px 12px; }
+.reading-card h3 { font-size: 17px; margin: 0; }
+.reading-completion, .reading-topic { color: var(--muted); font-size: 13px; }
+.reading-topic { margin: 8px 0; }
+.reading-score { margin: 8px 0; color: var(--purple); font-size: 13px; }
+.reading-score strong { font-size: 22px; line-height: 1.2; }
+.reading-score span { color: var(--muted); margin-left: 4px; }
+.reading-pattern { margin-top: 10px; }
+.reading-concept { border-top: 1px solid var(--edge); margin-top: 14px; padding-top: 12px; }
+.reading-concept h4, .reading-reflect h4 { margin: 0 0 4px; font-size: 14px; }
+.reading-concept code, .handbook-concept code {
+  display: inline-block; color: var(--purple); font-size: 11px; overflow-wrap: anywhere;
+}
+.reading-concept p, .reading-reflect p { font-size: 14px; }
+.cue-list { list-style: none; padding: 0; margin: 7px 0 8px; }
+.cue-list li { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 4px 0; font-size: 13px; }
+.cue-list b { color: var(--purple); }
+.cue-list small { color: var(--muted); }
+.reading-concept .concept-school { font-size: 12px; font-weight: 650; color: var(--purple); }
+.concept-application { margin-top: 5px; }
+.concept-sources { list-style: none; padding: 0; margin: 5px 0; font-size: 12px; color: var(--muted); }
+.reading-original { color: var(--muted); font-size: 12px; }
+.reading-original summary, .concept-handbook summary { cursor: pointer; }
+.reading-original ul { padding-inline-start: 20px; }
+.reading-reflect {
+  margin-top: 14px; padding: 10px 12px; border-radius: 7px; background: #f1eaf4; color: var(--purple);
+}
+.concept-handbook { margin-top: 16px; padding: 16px 20px; scroll-margin-top: 18px; }
+.concept-handbook > summary { color: var(--purple); font-weight: 700; font-size: 17px; }
+.concept-handbook p { margin-top: 7px; font-size: 14px; }
+.concept-handbook .concept-version { display: inline-block; margin: 7px 12px 7px 0; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.handbook-school { margin-top: 7px; border-top: 1px solid var(--edge); padding: 8px 0; }
+.handbook-school > summary { font-size: 14px; font-weight: 650; }
+.handbook-concept { border-left: 2px solid #e2d9e9; margin: 10px 0; padding: 5px 12px; }
+.handbook-concept h3 { font-size: 15px; }
+.handbook-prompt { color: var(--purple); }
+@media (max-width: 760px) {
+  .reading-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 450px) {
+  .reading-header { grid-template-columns: minmax(0, 1fr); }
+  .reading-header a { width: fit-content; }
+}

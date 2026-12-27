@@ -1,4 +1,5 @@
 import source from "./s1-authoritative.json" with { type: "json" };
+import { CONCEPTS, ITEM_CONCEPTS } from "./concept-bible.ts";
 import { deepFreeze, validateItemBank } from "../engine/scorer.ts";
 import type { InstrumentManifest, ItemId, ModuleId, PairId, S1Item } from "../types/mtae.ts";
 
@@ -8,17 +9,23 @@ const positiveStems = new Set([
   "S1_SCH01_02", "S1_SCH01_04", "S1_SCH03_01", "S1_SCH07_02", "S1_SCH10_04",
 ]);
 
-const items: S1Item[] = source.items.map((item) => ({
-  item_id: item.item_id as ItemId,
-  module: item.module as ModuleId,
-  school_id: item.school_id as S1Item["school_id"],
-  polarity: item.polarity as S1Item["polarity"],
-  reverse_scored: item.reverse_scored,
-  weight: item.weight,
-  stem_direction: positiveStems.has(item.item_id) ? "positive" : "negative",
-  extensions: { calibration_pair_id: item.calibration_pair_id as PairId | null },
-  prompt: { "zh-Hant": item.prompt.zh, en: item.prompt.en },
-}));
+const items: S1Item[] = source.items.map((item) => {
+  const binding = ITEM_CONCEPTS[item.item_id];
+  if (!binding || CONCEPTS[binding.code].school !== item.school_id) {
+    throw new Error(`Missing or mismatched Concept Bible entry for ${item.item_id}`);
+  }
+  return {
+    item_id: item.item_id as ItemId,
+    module: item.module as ModuleId,
+    school_id: item.school_id as S1Item["school_id"],
+    polarity: item.polarity as S1Item["polarity"],
+    reverse_scored: item.reverse_scored,
+    weight: item.weight,
+    stem_direction: positiveStems.has(item.item_id) ? "positive" : "negative",
+    extensions: { calibration_pair_id: item.calibration_pair_id as PairId | null, concept_code: binding.code },
+    prompt: { "zh-Hant": item.prompt.zh, en: item.prompt.en },
+  };
+});
 validateItemBank(items);
 export const S1_ITEMS = deepFreeze(items) as readonly S1Item[];
 export const REVERSE_COUNTS = Object.freeze({
