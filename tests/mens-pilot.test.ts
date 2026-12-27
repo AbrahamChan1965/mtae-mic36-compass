@@ -47,6 +47,24 @@ describe("Men’s R1 pilot", () => {
     expect(body).toMatchObject({ domain: "BODY", answered: 2, difficulty: { raw: 5 }, resource: { raw: 6 } });
   });
 
+  it("plots separate raw averages, omitting unanswered and inapplicable values", () => {
+    const readings = readMensPilotDomains([
+      { item_id: "S1_MR1_BODY_01", raw_score: 2 },
+      { item_id: "S1_MR1_BODY_02", raw_score: 6 },
+      { item_id: "S1_MR1_BODY_03", raw_score: 6 },
+      { item_id: "S1_MR1_MEANING_03", raw_score: 5 },
+    ], ["S1_MR1_CLOSE_04"]);
+    expect(readings.find(({ domain }) => domain === "BODY")?.profile).toEqual({
+      difficulty: { mean: 4, answered: 2, applicable: 2 },
+      resource: { mean: 6, answered: 1, applicable: 2 },
+    });
+    expect(readings.find(({ domain }) => domain === "CLOSE")?.profile.resource).toEqual({ mean: null, answered: 0, applicable: 1 });
+    expect(readings.find(({ domain }) => domain === "MEANING")?.profile).toEqual({
+      difficulty: { mean: null, answered: 0, applicable: 0 },
+      resource: { mean: null, answered: 0, applicable: 3 },
+    });
+  });
+
   it("flags three soft gaps in armor and preserves raw safety thresholds in both routes", () => {
     const balanced = snapshot(mensPilotPreset("balanced"));
     const armor = snapshot(mensPilotPreset("armor"));

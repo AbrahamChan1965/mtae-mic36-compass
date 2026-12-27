@@ -154,7 +154,6 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .primary-button { border: 1px solid var(--purple); background: var(--purple); color: #fff; }
 .primary-button:hover:not(:disabled) { background: #3b205b; }
 .secondary-button { border: 1px solid #e2d9e4; background: #fffcfa; color: var(--purple); }
-.restart-button { margin-top: 14px; }
 .secondary-button:hover:not(:disabled), .presets button:hover:not(:disabled) { background: #f0e9f4; }
 .primary-button:disabled, .secondary-button:disabled, .presets button:disabled { opacity: .52; }
 .link-button { border: 0; background: transparent; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
@@ -335,4 +334,61 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 @media (max-width: 760px) {
   .pilot-module-nav .module-name strong { overflow-wrap: anywhere; }
   .pilot-module-nav .module-link { align-content: start; }
+}
+
+.workspace-results {
+  width: min(1080px, calc(100% - 30px));
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: clamp(12px, 3vw, 32px);
+}
+.workspace-results .reading-card { scroll-margin-top: 16px; }
+.pilot-profile { padding: clamp(12px, 3vw, 32px); }
+.pilot-profile-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px;
+}
+.pilot-profile h1 { font-size: clamp(22px, 3.6vw, 33px); line-height: 1.3; color: var(--purple); }
+.pilot-profile-layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+  align-items: start; gap: 12px clamp(16px, 4vw, 48px);
+}
+.pilot-profile-visual { min-width: 0; }
+.pilot-profile-plot { display: block; width: min(100%, 345px); margin-inline: auto; }
+.pilot-profile-ring, .pilot-profile-spoke { fill: none; stroke: #dfd4e1; }
+.pilot-profile-ring:last-of-type { stroke: #bca9c2; }
+.pilot-profile-axis { fill: var(--purple); font: 700 14px var(--mono); }
+.pilot-profile-tick {
+  fill: var(--muted); font: 12px var(--mono); paint-order: stroke; stroke: var(--paper); stroke-width: 3px;
+}
+.pilot-profile-difficulty, .pilot-profile-key.difficulty { color: var(--purple); }
+.pilot-profile-resource, .pilot-profile-key.resource { color: #946514; }
+.pilot-profile-segment { stroke: currentColor; stroke-width: 2; }
+.pilot-profile-resource .pilot-profile-segment { stroke-dasharray: 4 4; }
+.pilot-profile-point { fill: currentColor; stroke: var(--paper); stroke-width: 1.25; }
+.pilot-profile-resource .pilot-profile-point { fill: var(--paper); stroke: currentColor; stroke-width: 2; }
+.pilot-profile-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 20px; font-weight: 650; }
+.pilot-profile-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.pilot-profile-key { display: inline-block; width: 9px; height: 9px; }
+.pilot-profile-key.difficulty { background: currentColor; border-radius: 50%; }
+.pilot-profile-key.resource { border: 2px solid currentColor; transform: rotate(45deg); }
+.pilot-profile figcaption { margin-top: 10px; font-size: 13px; }
+.pilot-profile figcaption p + p { margin-top: 4px; }
+.pilot-profile-data table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pilot-profile-data th, .pilot-profile-data td { padding: 7px 4px; border-bottom: 1px solid var(--edge); }
+.pilot-profile-data th { text-align: left; }
+.pilot-profile-data thead th:not(:first-child), .pilot-profile-data td { text-align: center; }
+.pilot-profile-data td { width: 21%; }
+.pilot-profile-data td small { display: block; color: var(--muted); }
+.pilot-profile-data a {
+  display: flex; align-items: baseline; gap: 5px; color: var(--purple); text-underline-offset: 3px;
+}
+.pilot-profile-data .score-key { flex: none; }
+.pilot-profile-data > p { margin-top: 8px; font-size: 12px; }
+.workspace-results .snapshot-actions { gap: 8px; flex-wrap: wrap; }
+.workspace-results .safety-banner:first-child { margin-top: 0; }
+.workspace-results .safety-banner:first-child + .pilot-profile { margin-top: 14px; }
+
+@media (max-width: 700px) {
+  .pilot-profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .pilot-profile-data td { width: 19%; }
 }

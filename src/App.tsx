@@ -70,7 +70,6 @@ export function App() {
   const marked = new Set([...activeAnswers.map(({ item_id }) => item_id), ...notApplicable]);
   const remaining = MENS_PILOT_ITEMS.length - marked.size;
   const completion = marked.size / MENS_PILOT_ITEMS.length;
-  const selectedContext = snapshot?.cultural_context ?? context;
   const atLastQuestion = current === MENS_PILOT_ITEMS.length - 1;
   const legacyAnswers = legacy.snapshot?.answers ?? legacy.answers;
 
@@ -111,7 +110,10 @@ export function App() {
 
   useEffect(() => {
     if (snapshot) {
-      if (pendingFocus.current) resultHeading.current?.focus();
+      if (pendingFocus.current) {
+        resultHeading.current?.focus({ preventScroll: true });
+        window.scrollTo(0, 0);
+      }
     } else if (pendingFocus.current) {
       questionHeading.current?.focus();
     }
@@ -223,6 +225,7 @@ export function App() {
     <button className="secondary-button" onClick={() => setConfirmClear(false)}>{t("取消", "Cancel")}</button>
     <button className="primary-button" onClick={clear}>{t("確認清除", "Confirm clear")}</button>
   </div>;
+  const storageFeedback = storageWarning && <p className="feedback" role="alert">{t("無法寫入瀏覽器儲存空間。請在離開前匯出已提交的快照。", "Browser storage is unavailable. Export your submitted snapshot before leaving.")}</p>;
 
   return (
     <>
@@ -242,16 +245,16 @@ export function App() {
           </div>
         </div>
       </header>
-      <div className="workspace">
-        <aside className="sidebar" aria-label={t("問卷導覽", "Questionnaire navigation")}>
+      <div className={snapshot ? "workspace workspace-results" : "workspace"}>
+        {!snapshot && <aside className="sidebar" aria-label={t("問卷導覽", "Questionnaire navigation")}>
           <div className="sidebar-heading"><span className="eyebrow">MIC-36 / S1</span><h2>{t("覺察路徑", "Reflection path")}</h2></div>
           <nav className="module-nav pilot-module-nav" aria-label={t("八個面向", "Eight areas")}>
             {PILOT_DOMAIN_KEYS.map((domain, index) => {
               const items = MENS_PILOT_ITEMS.filter((item) => item.domain === domain);
               const total = items.filter(({ item_id }) => marked.has(item_id)).length;
               const next = items.find(({ item_id }) => !marked.has(item_id)) ?? items[0];
-              return <button key={domain} className="module-link" aria-current={question.domain === domain && !snapshot ? "step" : undefined}
-                disabled={!!snapshot || submitting} onClick={() => goTo(MENS_PILOT_ITEMS.findIndex(({ item_id }) => item_id === next?.item_id))}>
+              return <button key={domain} className="module-link" aria-current={question.domain === domain ? "step" : undefined}
+                disabled={submitting} onClick={() => goTo(MENS_PILOT_ITEMS.findIndex(({ item_id }) => item_id === next?.item_id))}>
                 <span className="module-letter">{index + 1}</span>
                 <span className="module-name"><strong>{PILOT_DOMAINS[domain].name[language]}</strong>
                   <small>{total} / {items.length} {t("題", "items")}</small></span>
@@ -261,38 +264,32 @@ export function App() {
           </nav>
           <section className="sidebar-settings">
             <label htmlFor="context">{t("文化脈絡", "Cultural context")}</label>
-            <select id="context" value={selectedContext} disabled={!!snapshot || submitting} onChange={changeContext}>
+            <select id="context" value={context} disabled={submitting} onChange={changeContext}>
               {Object.entries(PILOT_CONTEXTS).map(([value, label]) => <option key={value} value={value}>{label[language]}</option>)}
             </select>
           </section>
           <div className="local-note">
             <span className="local-icon" aria-hidden="true" />
-            <div><strong>{snapshot ? t("快照已定稿", "Snapshot finalized") : t("本機作答", "On this device")}</strong>
+            <div><strong>{t("本機作答", "On this device")}</strong>
               <p>{t("僅存於此瀏覽器的去識別試行資料。", "Local-only, de-identified pilot data.")}</p></div>
           </div>
-        </aside>
+        </aside>}
         <main id="main-content">
-          <section className="hero">
-            <div className="hero-content">
-              <p className="eyebrow"><span className="hero-index">S1</span>{t("自我覺察", "SELF-AWARENESS")}</p>
-              {snapshot
-                ? <h1 tabIndex={-1} ref={resultHeading}>{t("覺察結果", "Your reflection")}</h1>
-                : <h1>{t("回看此刻的自己", "Take stock of where you are")}</h1>}
-              <p className="hero-summary">{snapshot
-                ? t("提交時的作答與安全狀態已儲存於此瀏覽器。", "Your responses and safety status at submission are saved in this browser.")
-                : t("這是中老年男性的 36 題體驗版。請回想最近四週的情況，題目另有指定時段時以題目為準。可以略過個別題目。", "This 36-item pilot is for men in midlife and older age. Think about the past four weeks unless the item gives another timeframe. You can skip individual items.")}</p>
-              {snapshot && <button className="secondary-button restart-button" aria-expanded={confirmClear}
-                onClick={() => setConfirmClear(!confirmClear)}>{t("重新作答", "Start again")}</button>}
-            </div>
-            <div className="hero-art" aria-hidden="true"><div className="hero-orbit"><CompassMark className="hero-compass" /></div></div>
-          </section>
+          {snapshot ? <MensPilotResults snapshot={snapshot} language={language} headingRef={resultHeading} /> : <>
+            <section className="hero">
+              <div className="hero-content">
+                <p className="eyebrow"><span className="hero-index">S1</span>{t("自我覺察", "SELF-AWARENESS")}</p>
+                <h1>{t("回看此刻的自己", "Take stock of where you are")}</h1>
+                <p className="hero-summary">{t("這是中老年男性的 36 題體驗版。請回想最近四週的情況，題目另有指定時段時以題目為準。可以略過個別題目。", "This 36-item pilot is for men in midlife and older age. Think about the past four weeks unless the item gives another timeframe. You can skip individual items.")}</p>
+              </div>
+              <div className="hero-art" aria-hidden="true"><div className="hero-orbit"><CompassMark className="hero-compass" /></div></div>
+            </section>
 
-          {synthetic && <p className="demo-note"><i aria-hidden="true" />
-            {t("合成作答，僅供驗證系統運作。", "Synthetic responses for engineering verification only.")}</p>}
-          {storageWarning && <p className="feedback" role="alert">{t("無法寫入瀏覽器儲存空間。請在離開前匯出已提交的快照。", "Browser storage is unavailable. Export your submitted snapshot before leaving.")}</p>}
-          {submitError && <p className="feedback" role="alert">{t("無法提交快照。請重試。", "The snapshot could not be submitted. Please try again.")}</p>}
+            {synthetic && <p className="demo-note"><i aria-hidden="true" />
+              {t("合成作答，僅供驗證系統運作。", "Synthetic responses for engineering verification only.")}</p>}
+            {storageFeedback}
+            {submitError && <p className="feedback" role="alert">{t("無法提交快照。請重試。", "The snapshot could not be submitted. Please try again.")}</p>}
 
-          {snapshot ? <>{clearConfirmation}<MensPilotResults snapshot={snapshot} language={language} /></> : <>
             <section className="surface question-card" aria-labelledby="question-title">
               <div className="question-meta">
                 <span className="module-pill"><span aria-hidden="true">{PILOT_DOMAIN_KEYS.indexOf(question.domain) + 1}</span>{PILOT_DOMAINS[question.domain].name[language]}</span>
@@ -351,9 +348,14 @@ export function App() {
             </div>
             {clearConfirmation}
           </>}
-          {snapshot && <div className="snapshot-actions">
-            <button className="primary-button" onClick={() => downloadJson(snapshot, `MIC-36-MEN-R1-${snapshot.exported_at.slice(0, 10)}.json`)}>{t("匯出 JSON 快照", "Export JSON snapshot")} <span aria-hidden="true">↓</span></button>
-          </div>}
+          {snapshot && <>
+            {storageFeedback}
+            <div className="snapshot-actions">
+              <button className="secondary-button" aria-expanded={confirmClear} onClick={() => setConfirmClear(!confirmClear)}>{t("重新作答", "Start again")}</button>
+              <button className="primary-button" onClick={() => downloadJson(snapshot, `MIC-36-MEN-R1-${snapshot.exported_at.slice(0, 10)}.json`)}>{t("匯出 JSON 快照", "Export JSON snapshot")} <span aria-hidden="true">↓</span></button>
+            </div>
+            {clearConfirmation}
+          </>}
           <MensPilotHandbook language={language} />
           {legacyAnswers.length > 0 && <details className="surface concept-handbook pilot-archive">
             <summary>{t("前版作答紀錄", "Previous edition responses")}</summary>

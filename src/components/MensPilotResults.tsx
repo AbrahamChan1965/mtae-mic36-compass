@@ -1,8 +1,10 @@
+import type { Ref } from "react";
 import { MENS_PILOT_ITEMS, PILOT_CONCEPTS, PILOT_DOMAINS, PILOT_VERSION, type PilotDirection } from "../data/mens-pilot";
 import { mensPilotHandbook } from "../data/mens-pilot-handbook";
 import { readMensPilotDomains, type MensPilotSnapshot } from "../engine/mens-pilot";
 import type { Locale } from "../types/mtae";
 import { FunnelLockBanner } from "./FunnelLockBanner";
+import { MensPilotRadar } from "./MensPilotRadar";
 
 const handbookDownload = `data:text/markdown;charset=utf-8,${encodeURIComponent(mensPilotHandbook())}`;
 
@@ -27,7 +29,11 @@ export function MensPilotHandbook({ language }: { language: Locale }) {
   </details>;
 }
 
-export function MensPilotResults({ snapshot, language }: { snapshot: MensPilotSnapshot; language: Locale }) {
+export function MensPilotResults({ snapshot, language, headingRef }: {
+  snapshot: MensPilotSnapshot;
+  language: Locale;
+  headingRef: Ref<HTMLHeadingElement>;
+}) {
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
   const directions: Record<PilotDirection, string> = {
     difficulty: t("困擾題", "Difficulty item"),
@@ -35,6 +41,7 @@ export function MensPilotResults({ snapshot, language }: { snapshot: MensPilotSn
     context: t("處境題", "Context item"),
   };
   const review = snapshot.safety_audit.unaddressed_crisis || snapshot.safety_audit.safety_state === "RED_LOCKED";
+  const prioritySupport = review || snapshot.safety_audit.unaddressed_relational_rupture;
   const readings = readMensPilotDomains(snapshot.answers, snapshot.not_applicable);
   const answered = snapshot.telemetry_quality.answered_count;
   const itemCount = MENS_PILOT_ITEMS.length;
@@ -42,7 +49,8 @@ export function MensPilotResults({ snapshot, language }: { snapshot: MensPilotSn
   const timing = snapshot.recorded_response_ms;
   const median = snapshot.telemetry_quality.median_response_ms;
   return <>
-    <FunnelLockBanner audit={snapshot.safety_audit} language={language} />
+    {prioritySupport && <FunnelLockBanner audit={snapshot.safety_audit} language={language} headingRef={headingRef} />}
+    <MensPilotRadar readings={readings} language={language} synthetic={snapshot.synthetic} headingRef={prioritySupport ? undefined : headingRef} />
     <section className="profile-reading" aria-labelledby="profile-reading-title">
       <div className="reading-header">
         <h2 id="profile-reading-title">{t("八個面向的作答解讀", "Eight areas of your reflection")}</h2>
@@ -57,7 +65,7 @@ export function MensPilotResults({ snapshot, language }: { snapshot: MensPilotSn
       <div className="reading-grid">{readings.map(({ domain, count, answered: rated, notApplicableCount, difficulty, resource, examples }, index) => {
         const area = PILOT_DOMAINS[domain];
         const applicable = count - notApplicableCount;
-        return <article className="surface reading-card" data-domain={domain} key={domain}>
+        return <article className="surface reading-card" data-domain={domain} id={`reading-${domain}`} key={domain}>
           <header>
             <h3><span className="score-key">{index + 1}</span> {area.name[language]}</h3>
             <span className="reading-completion">{t(`已答 ${rated}／${count} 題`, `${rated}/${count} rated`)}
@@ -92,6 +100,7 @@ export function MensPilotResults({ snapshot, language }: { snapshot: MensPilotSn
         </article>;
       })}</div>
     </section>
+    {!prioritySupport && <FunnelLockBanner audit={snapshot.safety_audit} language={language} />}
     <div className="result-details">
       <section className="surface detail-card">
         <h2>{t("答題紀錄", "Response record")}</h2>

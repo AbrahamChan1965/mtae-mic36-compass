@@ -108,6 +108,7 @@ export function mensPilotPreset(preset: typeof PILOT_PRESETS[number]): AnswerRec
 
 export function readMensPilotDomains(answers: readonly AnswerRecord[], notApplicable: readonly ItemId[]) {
   const ratings = new Map(answers.map(({ item_id, raw_score }) => [item_id, raw_score]));
+  const excluded = new Set(allowedNotApplicable(notApplicable, answers));
   return PILOT_DOMAIN_KEYS.map((domain) => {
     const items = MENS_PILOT_ITEMS.filter((item) => item.domain === domain);
     const responses = items.flatMap((item) => {
@@ -118,7 +119,16 @@ export function readMensPilotDomains(answers: readonly AnswerRecord[], notApplic
     const resource = responses.find(({ item, raw }) => item.direction === "resource" && raw >= 5);
     const candidates = [...responses].sort((a, b) => Math.abs(b.raw - 3.5) - Math.abs(a.raw - 3.5));
     const examples = [...new Set([difficulty, resource, ...candidates])].filter((value) => value !== undefined).slice(0, 2);
-    const notApplicableCount = items.filter((item) => notApplicable.includes(item.item_id)).length;
-    return { domain, count: items.length, answered: responses.length, notApplicableCount, difficulty, resource, examples };
+    function summarize(direction: "difficulty" | "resource") {
+      const values = responses.filter(({ item }) => item.direction === direction);
+      return {
+        mean: values.length ? values.reduce((sum, { raw }) => sum + raw, 0) / values.length : null,
+        answered: values.length,
+        applicable: items.filter((item) => item.direction === direction && !excluded.has(item.item_id)).length,
+      };
+    }
+    const profile = { difficulty: summarize("difficulty"), resource: summarize("resource") };
+    const notApplicableCount = items.filter((item) => excluded.has(item.item_id)).length;
+    return { domain, count: items.length, answered: responses.length, notApplicableCount, difficulty, resource, examples, profile };
   });
 }
