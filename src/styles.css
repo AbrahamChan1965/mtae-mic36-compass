@@ -193,6 +193,13 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .stage-id, .route-status { font-size: 11px; }
 .route-status.locked { font-weight: 740; }
 .roadmap .roadmap-note { font-size: 11px; }
+.result-scale-guide { margin-top: 16px; padding: clamp(16px, 2.5vw, 24px); }
+.result-scale-guide h2 { font-size: clamp(19px, 2.3vw, 24px); margin-bottom: 10px; }
+.result-scale-definitions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 18px; margin: 0; }
+.result-scale-definitions > div { border-top: 1px solid var(--edge); padding-top: 8px; }
+.result-scale-definitions dt { color: var(--purple); font-size: 14px; font-weight: 700; }
+.result-scale-definitions dd { margin: 3px 0 0; font-size: 14px; }
+.scale-in-use { display: inline-block; margin-inline-start: 8px; padding: 2px 6px; border-radius: 5px; background: #f0e9f4; font-size: 11px; }
 .results-profile { margin-top: 16px; padding: 26px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(190px, .85fr); align-items: center; gap: 16px; }
 .results-profile h2 { margin-top: 4px; font-size: 27px; }
 .muted { color: var(--muted); }
@@ -205,6 +212,8 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .radar { text-align: center; color: var(--muted); font-size: 12px; }
 .radar svg { display: block; width: min(100%, 330px); margin: auto; }
 .radar text { fill: var(--purple); font: 650 13px var(--mono); }
+.radar .radar-tick { fill: var(--muted); font-size: 10px; paint-order: stroke; stroke: var(--paper); stroke-width: 2px; }
+.radar figcaption { max-width: 34rem; margin-inline: auto; text-wrap: pretty; }
 .radar-grid { fill: none; stroke: #d7cbdc; }
 .radar-value { fill: #b898cbb3; stroke: var(--purple); stroke-width: 2; }
 .radar-dot { fill: var(--purple); }
@@ -215,6 +224,7 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .detail-card dl { margin: 0; }
 .detail-card dl div, .gap-list li { display: flex; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--edge); padding: 6px 0; }
 .detail-card dd { margin: 0; white-space: nowrap; }
+.detail-card dt small, .gap-list small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 .gap-list strong { color: var(--muted); }
 .gap-list strong.flagged { color: #754c15; }
 .quality-notes { margin-bottom: 0; padding-left: 17px; color: #754c15; }
@@ -309,6 +319,7 @@ button:focus-visible, select:focus-visible, a:focus-visible, [tabindex="-1"]:foc
 .handbook-concept h3 { font-size: 15px; }
 .handbook-prompt { color: var(--purple); }
 @media (max-width: 760px) {
+  .result-scale-definitions { grid-template-columns: minmax(0, 1fr); }
   .reading-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 450px) {

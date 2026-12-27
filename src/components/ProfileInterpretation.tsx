@@ -64,10 +64,6 @@ export function ProfileInterpretation({ snapshot, language }: { snapshot: ProRea
         const handbook = document.getElementById("concept-bible");
         if (handbook instanceof HTMLDetailsElement) handbook.open = true;
       }}>{t("觀念解說手冊", "Concept Bible")}</a>
-      <p>{empirical
-        ? t("T 分數按載入的參照資料換算。這些概念解讀會回到你實際選的答案。", "T-scores use the loaded reference data. The concept readings below start with the answers you actually selected.")
-        : t("暫定分數 50 對應量尺中點 3.5。分數彙整各題，下面用你實際選的答案和對應觀念來解讀。", "A provisional score of 50 corresponds to the scale midpoint of 3.5. The scores combine items. The readings below use your actual choices and their linked concepts.")}</p>
-      <p className="muted">{t("逐題選項由 1（非常不符合）至 6（非常符合）。", "Item ratings run from 1 (strongly disagree) to 6 (strongly agree).")}</p>
       {snapshot.telemetry_quality.flags.straightlining &&
         <p className="muted">{t("這次多數題目選了同一個數字。可先核對引用原題是否符合你當時想表達的意思。", "Most responses used the same number. Check whether the quoted items match what you meant at the time.")}</p>}
     </div>
@@ -85,7 +81,7 @@ export function ProfileInterpretation({ snapshot, language }: { snapshot: ProRea
           </header>
           <p className="reading-topic">{DIMENSION_TOPICS[module][language]}</p>
           {scaled != null && mean != null && <p className="reading-score">
-            <strong>{scaled.toFixed(1)}</strong> {empirical ? t("T 分數", "T-score") : t("暫定分數", "provisional score")}
+            <strong>{scaled.toFixed(1)}</strong> {empirical ? t("T 分數", "T-score") : t("暫定分數（≈T）", "provisional score (≈T)")}
             <span> · {t("對齊均值", "Aligned mean")} {mean.toFixed(2)} / 6</span>
           </p>}
           <p className="reading-pattern">{PATTERNS[pattern][language]}</p>

@@ -3,6 +3,7 @@ import type { Locale, ProReadySnapshotV2 } from "../types/mtae";
 import { FunnelLockBanner } from "./FunnelLockBanner";
 import { ProfileInterpretation } from "./ProfileInterpretation";
 import { RadarChart } from "./RadarChart";
+import { ResultScaleGuide } from "./ResultScaleGuide";
 
 export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; language: Locale }) {
   const t = (zh: string, en: string) => language === "zh-Hant" ? zh : en;
@@ -20,6 +21,7 @@ export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; 
 
   return <>
     <FunnelLockBanner audit={snapshot.safety_audit} language={language} />
+    <ResultScaleGuide mode={snapshot.norm_binding.t_score_mode} language={language} />
     <ProfileInterpretation snapshot={snapshot} language={language} />
     <section className="surface results-profile" aria-labelledby="profile-title">
       <div>
@@ -29,11 +31,15 @@ export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; 
           ? t("依已載入的常模換算。工具仍處於試行階段。", "T-scores use the loaded Norm Pack. The instrument remains in pilot.")
           : t("試行／暫定線性換算，等待實證常模。", "Pilot / Provisional — awaiting empirical Norm Pack.")}</p>
         <ul className="score-list">
-          {snapshot.module_scores.map((score) => <li key={score.module}>
-            <span className="score-key">{score.module.at(-1)}</span>
-            <span>{MODULE_COPY[score.module]?.short[language]}<small>{t("對齊均值", "Aligned mean")} {score.weighted_risk_mean_1_to_6?.toFixed(2) ?? "—"}</small></span>
-            <strong>{(score.empirical_t_score ?? score.approx_t_score)?.toFixed(1) ?? "—"} <small>{empirical ? "T" : "≈T"}</small></strong>
-          </li>)}
+          {snapshot.module_scores.map((score) => {
+            const scaled = empirical ? score.empirical_t_score : score.approx_t_score;
+            const mean = score.weighted_risk_mean_1_to_6;
+            return <li key={score.module}>
+              <span className="score-key">{score.module.at(-1)}</span>
+              <span>{MODULE_COPY[score.module].short[language]}<small>{t("對齊均值", "Aligned mean")} {mean === null ? "—" : `${mean.toFixed(2)} / 6`}</small></span>
+              <strong>{scaled === null ? "—" : <>{scaled.toFixed(1)} <small>{empirical ? "T" : "≈T"}</small></>}</strong>
+            </li>;
+          })}
         </ul>
       </div>
       <RadarChart scores={snapshot.module_scores} language={language} />
@@ -43,19 +49,25 @@ export function Results({ snapshot, language }: { snapshot: ProReadySnapshotV2; 
         <h2>{t("作答品質", "Response quality")}</h2>
         <dl>
           <div><dt>{t("已作答", "Answered")}</dt><dd>{quality.answered_count} / 36</dd></div>
-          <div><dt>{t("未作答比例", "Missing responses")}</dt><dd>{(quality.missing_rate * 100).toFixed(1)}%</dd></div>
-          <div><dt>{t("最常選用的選項比例", "Share of most-used choice")}</dt><dd>{(quality.straightlining_ratio * 100).toFixed(1)}%</dd></div>
-          <div><dt>{t("已記錄的作答時間中位數", "Median recorded response time")}</dt>
+          <div><dt>{t("未作答比例", "Missing responses")}
+            <small>{t("未答題數佔全部 36 題的比例。", "Unanswered items as a share of all 36 items.")}</small></dt>
+            <dd>{(quality.missing_rate * 100).toFixed(1)}%</dd></div>
+          <div><dt>{t("最常選用的選項比例", "Share of most-used choice")}
+            <small>{t("最常選的數字佔已答題目的比例。", "The most common rating as a share of answered items.")}</small></dt>
+            <dd>{quality.answered_count === 0 ? "—" : `${(quality.straightlining_ratio * 100).toFixed(1)}%`}</dd></div>
+          <div><dt>{t("已記錄的作答時間中位數", "Median recorded response time")}
+            <small>{t("把有記錄的作答時間排序後取中間值。1,000 ms（毫秒）等於 1 秒。", "The middle value of the recorded times. 1,000 ms (milliseconds) equals 1 second.")}</small></dt>
             <dd>{quality.median_response_ms === null ? "—" : `${Math.round(quality.median_response_ms)} ms`}</dd></div>
         </dl>
         {qualityNotes.length > 0 && <ul className="quality-notes">{qualityNotes.map((note) => <li key={note}>{note}</li>)}</ul>}
       </section>
       <section className="surface detail-card">
         <h2>{t("情境校準", "Scenario calibration")}</h2>
-        <p className="muted">{t("每組僅比較兩道單題，差距只作為情境對話的提示。", "Each pair compares two single items. Treat gaps as prompts for discussion.")}</p>
+        <p className="muted">{t("每組比較兩題換算後相差幾分。0 表示兩題的換算分相同。出現「建議回顧」時，可以想想當時想到的情境有何不同。", "Each pair shows how many points apart the two items are after scoring. 0 means the item scores match. When review is suggested, consider the situations you had in mind.")}</p>
         <ul className="gap-list">
           {snapshot.calibration_gaps.map((gap, index) => <li key={gap.pair_id}>
-            <span>{t("配對", "Pair")} {String(index + 1).padStart(2, "0")}</span>
+            <span>{t("配對", "Pair")} {String(index + 1).padStart(2, "0")}
+              {gap.abs_gap !== null && <small>{t(`差距 ${gap.abs_gap} 分`, `Gap of ${gap.abs_gap} ${gap.abs_gap === 1 ? "point" : "points"}`)}</small>}</span>
             <strong className={gap.flagged ? "flagged" : ""}>
               {gap.flagged ? t("建議回顧", "Review suggested") : gap.abs_gap === null ? t("作答不足", "Incomplete") : t("無校準提示", "No review flag")}
             </strong>
